@@ -2,7 +2,7 @@
 /**
  * Loop-closure benchmark harness (issue #66).
  *
- * The product metric: a set of deliberately-broken tiny apps; this harness
+ * The agent-repair metric: a set of deliberately-broken tiny apps; this harness
  * runs a coding agent against each failure with ONLY Verfix's JSON output as
  * the signal, and records whether the loop closes without human help (and in
  * how many verify iterations). Loop-closure rate = closed cases / total.

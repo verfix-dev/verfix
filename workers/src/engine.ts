@@ -584,7 +584,9 @@ async function execute(
   }
 
   // ─── AI failure summarization ───────────────────────────────────────────────
-  if (!executionResult.passed && executionResult.status === 'completed') {
+  // A key in the environment is not permission to summarize strict-run evidence.
+  const allowSummary = data.mode === 'assisted' || data.mode === 'exploratory';
+  if (allowSummary && !executionResult.passed && executionResult.status === 'completed') {
     if (opts.awaitSummary) {
       // Inline (local mode): the process exits right after the run, so a
       // detached enrichment would be lost. Bounded so it can't stall the run.

@@ -1,8 +1,8 @@
 # Repo test CI: typecheck, build, package test suites, JSON-purity guard, and
 # a dogfood run of verfix itself against testbed/ (local mode, strict, no AI key).
 #
-# This is NOT the Phase 4 GitHub Action product (PR comments, preview-URL
-# verification, artifact presentation) — that ships separately, after Phase 2.
+# This is NOT the user-facing GitHub Action (PR comments, preview-URL
+# verification, artifact presentation).
 #
 # The dashboard is not linted here: it is part of the frozen server mode and its
 # build is exercised by publish-server.yml whenever dashboard/** changes.
@@ -67,6 +67,34 @@ jobs:
             sleep 0.5
           done
           node cli/dist/index.js run --config testbed/verfix.config.json --output json
+
+      - name: Checkout verdict regression lab
+        run: node testbed/lab/run.js
+
+      - name: Real-app gate (TiddlyWiki)
+        run: node testbed/real/run.js
+
+      - name: Upload real-app evidence on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: field-reports
+          include-hidden-files: true
+          path: |
+            .verfix/field/run-*/report.json
+            .verfix/field/run-*/*.md
+          if-no-files-found: ignore
+
+      - name: Upload lab report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkout-lab
+          include-hidden-files: true
+          path: |
+            .verfix/lab/gate/latest.json
+            .verfix/lab/gate/.verfix/runs/*trace.zip
+          if-no-files-found: ignore
 
       # Debugging aid for red runs only — not artifact handling for users.
       - name: Upload run traces on failure

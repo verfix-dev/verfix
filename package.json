@@ -9,9 +9,15 @@
     "sdk"
   ],
   "scripts": {
+    "field:queue": "node testbed/real/queue.js",
+    "field": "npm run build -w workers && npm run build -w cli && node testbed/real/run.js",
+    "lab": "npm run build -w workers && npm run build -w cli && node testbed/lab/run.js",
     "bench": "node benchmark/run.js"
   },
   "engines": {
     "node": ">=20.20.0"
+  },
+  "devDependencies": {
+    "tiddlywiki": "5.4.1"
   }
 }

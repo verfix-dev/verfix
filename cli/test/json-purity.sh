@@ -84,6 +84,34 @@ else
   echo "✅ PASS: flows --config nonexistent exit code is 2"
 fi
 
+# An explicit --flow must never silently become a page-health check, even
+# with a URL supplied and no configured flows. No browser should start.
+flow_dir=$(mktemp -d)
+for selection in save-note '' ' , ' 'save-note,'; do
+  if [ "$selection" = 'save-note,' ]; then
+    echo '{"flows":[{"id":"save-note","steps":[]}]}' > "$flow_dir/verfix.config.json"
+  else
+    echo '{"flows":[]}' > "$flow_dir/verfix.config.json"
+  fi
+  output=$($CLI_BIN run -c "$flow_dir/verfix.config.json" --url http://127.0.0.1:1 --flow "$selection" --output json 2>/dev/null)
+  exit_code=$?
+  if [ "$exit_code" -ne 2 ] || ! echo "$output" | jq -se 'length == 1 and .[0].error == "flow_not_found"' >/dev/null; then
+    echo "❌ FAIL: explicit flow '$selection' must fail before browser execution: $output"
+    failed=1
+  fi
+done
+printf '{' > "$flow_dir/verfix.config.json"
+for command in flows run; do
+  output=$($CLI_BIN "$command" -c "$flow_dir/verfix.config.json" --output json 2>/dev/null)
+  exit_code=$?
+  if [ "$exit_code" -ne 2 ] || ! echo "$output" | jq -se 'length == 1 and .[0].error == "config_validation_failed"' >/dev/null; then
+    echo "❌ FAIL: malformed JSON in $command must yield a structured configuration error"
+    failed=1
+  fi
+done
+rm -f "$flow_dir/verfix.config.json"
+rmdir "$flow_dir"
+
 # Test 6: abandoned AI failure-summary call must never leak onto stdout (#80).
 #
 # engine.ts races generateFailureSummary() against a bounded timeout so a slow
@@ -125,7 +153,9 @@ async function main() {
   // Fake OpenAI-compatible backend: responds ~300ms past the engine's 10s
   // summary bound, so the request is still abandoned-but-in-flight when the
   // CLI's race times out and moves on.
+  let requests = 0;
   const ai = await listen((req, res) => {
+    requests++;
     let body = '';
     req.on('data', (c) => { body += c; });
     req.on('end', () => {
@@ -149,7 +179,7 @@ async function main() {
       id: 'deliberate-fail',
       name: 'Deliberately failing assertion',
       steps: [{ action: 'navigate', url: '/' }],
-      assertions: [{ type: 'text_visible', value: 'text that will never appear on this page' }],
+      assertions: [{ type: 'text_visible', value: 'text that will never appear on this page', timeout: 250 }],
     }],
   }));
 
@@ -173,7 +203,7 @@ async function main() {
       ...process.env,
       HOME: pristineHome,
       PLAYWRIGHT_BROWSERS_PATH: realBrowsersPath,
-      AI_PROVIDER: 'openai',
+      OPENAI_API_KEY: 'sk-test-fake-key', AI_PROVIDER: 'openai',
       AI_API_KEY: 'sk-test-fake-key',
       AI_BASE_URL: `http://127.0.0.1:${ai.port}`,
     },
@@ -186,6 +216,25 @@ async function main() {
     child.on('close', () => { clearTimeout(killTimer); resolve(); });
   });
 
+  // The same failure in strict mode must not call even a configured provider.
+  const assistedRequests = requests;
+  const mixed = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  mixed.flows[0].mode = 'assisted';
+  mixed.flows[0].assertions.push({ type: 'selector_visible', selector: '#nonexistent', timeout: 250 });
+  fs.writeFileSync(configPath, JSON.stringify(mixed));
+  const strict = spawn(process.execPath, [cliBin, 'run', '--mode', 'strict', '--output', 'json'], {
+    cwd: projDir,
+    env: {
+      ...process.env, HOME: pristineHome, PLAYWRIGHT_BROWSERS_PATH: realBrowsersPath,
+      OPENAI_API_KEY: 'sk-test-fake-key', AI_PROVIDER: 'openai', AI_API_KEY: 'sk-test-fake-key', AI_BASE_URL: 'http://127.0.0.1:' + ai.port,
+    },
+    timeout: 20000,
+  });
+  let strictOutput = '';
+  strict.stdout.on('data', chunk => { strictOutput += chunk; });
+  strict.stderr.resume();
+  const strictCode = await new Promise(resolve => strict.on('close', resolve));
+
   app.server.close();
   ai.server.close();
   fs.rmSync(projDir, { recursive: true, force: true });
@@ -193,8 +242,13 @@ async function main() {
 
   try {
     JSON.parse(stdout);
+    if (!assistedRequests || requests !== assistedRequests || strictCode !== 1 ||
+        !JSON.parse(strictOutput).failures.some(f => f.type === 'text_mismatch')) {
+      throw new Error('Unexpected strict failure or provider calls');
+    }
     process.stdout.write('PURE\n');
-  } catch {
+  } catch (error) {
+    console.error(error.message, { assistedRequests, requests, strictCode });
     process.stdout.write('IMPURE\n');
     process.stderr.write('--- stdout ---\n' + stdout + '\n--- end stdout ---\n');
   }

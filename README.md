@@ -39,6 +39,10 @@ AI coding agents verify their work by vibes — typecheck clean, tests green, "d
 
 The agent reads the JSON, fixes, re-runs. The loop terminates on verified browser state — not on the agent's optimism. [Read more →](https://verfix.dev/blog/loop-engineering-missing-half)
 
+**Still checking the same screen after every agent edit?** [Try one real bug with us](./GROWTH.md) or [reproduce a missed duplicate order locally](./testbed/lab/README.md).
+
+Maintainers: [Run Verfix against a real TiddlyWiki server and triage findings](./testbed/real/README.md).
+
 ## Does it actually close the loop?
 
 We measure it. The [loop-closure benchmark](benchmark/): 8 deliberately broken apps, the agent gets **only Verfix's JSON** as its failure signal — no human, no extra hints.

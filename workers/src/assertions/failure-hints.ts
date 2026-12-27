@@ -24,6 +24,8 @@ export function inferFailureType(
   if (result.passed) return 'assertion_failed';
 
   const errorText = result.error || '';
+  // Playwright includes "waiting for" in the call log even for immediate ambiguity.
+  if (/strict mode violation/i.test(errorText)) return 'assertion_failed';
   if (isTimeoutError(errorText)) return 'timeout';
 
   switch (assertion.type) {
@@ -90,6 +92,9 @@ export function renderFixHint(type: FailureType, context: FailureContext): strin
     case 'timeout':
       return 'Operation timed out. Increase timeout or wait for network/DOM to settle before asserting.';
     case 'assertion_failed': {
+      if (/strict mode violation/i.test(context.error || '')) {
+        return 'Multiple elements matched. Narrow the selector to one element or use scoped text_visible for any visible match.';
+      }
       if (context.assertion_type === 'selector_count') {
         const expected = context.details?.expected_count;
         const actual = context.details?.actual_count;

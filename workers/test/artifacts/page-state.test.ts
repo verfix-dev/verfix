@@ -82,11 +82,14 @@ async function test_returns_null_when_probe_stalls() {
 // ─── runAssertions attachment ────────────────────────────────────────────────
 
 function fakeAssertionPage(opts: { visible: boolean; probe?: unknown }): any {
+  const waitFor = async () => {
+    if (!opts.visible) throw Object.assign(new Error('Not visible'), { name: 'TimeoutError' });
+  };
   return {
     url: () => 'http://localhost:3000/',
     title: async () => '',
-    locator: (_s: string) => ({ isVisible: async () => opts.visible }),
-    getByText: () => ({ filter: () => ({ first: () => ({ isVisible: async () => opts.visible }) }) }),
+    locator: (_s: string) => ({ waitFor, count: async () => 0 }),
+    getByText: () => ({ filter: () => ({ first: () => ({ waitFor }) }) }),
     screenshot: async () => Buffer.from(''),
     evaluate: async () => opts.probe ?? PROBE_FIXTURE,
   };
