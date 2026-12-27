@@ -1,0 +1,107 @@
+name: Daily QA explorer
+on:
+  schedule:
+    - cron: '30 2 * * *' # 08:00 India
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/daily-qa.yml'
+      - 'scripts/qa/**'
+
+permissions:
+  contents: read
+  issues: read
+  actions: read
+
+concurrency:
+  group: daily-qa-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERFIX_TELEMETRY: 'off'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: node --test scripts/qa/report.test.js
+      - run: npm ci
+      - run: npm run build -w workers && npm run build -w cli
+      - run: cd workers && npx playwright install --with-deps chromium
+      - name: Select daily search input
+        run: |
+          probes=(accent unicode punctuation numeric)
+          echo "VERFIX_SEARCH_PROBE=${probes[$(( $(date -u +%s) / 86400 % 4 ))]}" >> "$GITHUB_ENV"
+      - name: Read issue identities, including closed reports
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .verfix
+          gh issue list --state all --limit 1000 --json number,title,state > .verfix/qa-issues.json
+      - name: Restore previous trusted measurements
+        uses: actions/cache/restore@v4
+        with:
+          path: .verfix/qa-memory
+          key: daily-qa-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: daily-qa-v1-
+      - name: Check both suites (exit 1 means a measured mismatch)
+        run: |
+          node testbed/lab/run.js || test "$?" = 1
+          node testbed/real/run.js --all || test "$?" = 1
+      - name: Compare outcomes and prepare drafts
+        id: report
+        continue-on-error: true
+        run: node scripts/qa/report.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-qa
+          path: qa-output/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Remember results only from trusted main
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: .verfix/qa-memory
+          key: daily-qa-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Flag unexpected findings
+        if: steps.report.outcome != 'success'
+        run: exit 1
+
+  analyze:
+    needs: discover
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main' && vars.VERFIX_CODEX_QA == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: daily-qa
+          path: qa-output
+      - name: Read-only Codex investigation
+        uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt-file: scripts/qa/AGENT.md
+          sandbox: read-only
+          safety-strategy: drop-sudo
+          output-file: qa-brief.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codex-qa-brief
+          path: qa-brief.md
+          if-no-files-found: error

@@ -59,3 +59,15 @@ module.exports = {
   'missing-flow': { config: '{"flows":[]}', error: 'flow_not_found' },
   'invalid-json': { config: '{', error: 'config_validation_failed' },
 };
+
+// Daily QA varies a real search input without changing the normal PR gate.
+if (process.env.VERFIX_SEARCH_PROBE) {
+  const variants = { accent: 'café', unicode: '東京旅行', punctuation: 'lake-view', numeric: '20261227' };
+  const variant = process.env.VERFIX_SEARCH_PROBE;
+  if (!Object.hasOwn(variants, variant)) throw new Error('Unknown search probe');
+  const query = variants[variant];
+  module.exports['search-' + variant] = {
+    title: 'DailyMemo', seed: query, after: query,
+    steps: [search(query)], assertions: [visible('.tc-search-results a[href="#DailyMemo"]')],
+  };
+}
