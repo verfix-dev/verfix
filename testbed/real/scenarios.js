@@ -60,7 +60,7 @@ module.exports = {
   'invalid-json': { config: '{', error: 'config_validation_failed' },
 };
 
-// Daily QA varies a real search input without changing the normal PR gate.
+// Optional exploration inputs, separate from the default regression suite.
 if (process.env.VERFIX_SEARCH_PROBE) {
   const variants = { accent: 'café', unicode: '東京旅行', punctuation: 'lake-view', numeric: '20261227' };
   const variant = process.env.VERFIX_SEARCH_PROBE;

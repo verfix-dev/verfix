@@ -42,6 +42,7 @@ The agent reads the JSON, fixes, re-runs. The loop terminates on verified browse
 **Still checking the same screen after every agent edit?** [Try one real bug with us](./GROWTH.md) or [reproduce a missed duplicate order locally](./testbed/lab/README.md).
 
 Maintainers: [Run Verfix against a real TiddlyWiki server and triage findings](./testbed/real/README.md).
+Run the [on-demand Codex team](./testbed/real/MOBILE.md) from a cloud session.
 
 ## Does it actually close the loop?
 

@@ -123,4 +123,8 @@ async function main() {
   }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 2; });
+if (require.main === module) {
+  main().catch(error => { console.error(error); process.exitCode = 2; });
+}
+
+module.exports = { start, readNote };

@@ -1,0 +1,23 @@
+{
+  "app": "TiddlyWiki",
+  "version": "5.4.1",
+  "baseline": "0e451aa",
+  "observed": [
+    "home", "create", "edit", "tag", "search", "ambiguous-search",
+    "body-search", "no-results", "wrong-body", "missing-flow", "invalid-json"
+  ],
+  "blocked": [
+    { "case": "delete-confirm", "issue": 95, "reason": "Native confirmation dismissed; saved note remained." }
+  ],
+  "community": [
+    { "case": "search-clear", "issue": 96 }
+  ],
+  "unexplored": [
+    "Cancel an edited note and verify unchanged saved body",
+    "Rename a note to an existing title without overwriting either record",
+    "Compare stale and current edits in two browser contexts",
+    "Verify disk persistence after server restart",
+    "Import and export synthetic notes"
+  ],
+  "investigations": []
+}
