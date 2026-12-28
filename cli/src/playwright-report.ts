@@ -1,3 +1,4 @@
+import { observedSignal } from './report-signal';
 import fs from 'node:fs';
 import { z } from 'zod';
 
@@ -19,7 +20,7 @@ const attempt = z.object({
     name, contentType, path,
     evidence: path ? 'unverified_path' : body !== undefined ? 'inline_omitted' : 'missing',
   }))),
-}).transform(({ errors, ...rest }) => ({ ...rest, errorCount: errors.length }));
+}).transform(({ errors, ...rest }) => ({ ...rest, errorCount: errors.length, signal: observedSignal(rest.status, errors) }));
 
 const test = z.object({
   projectId: z.string(),
@@ -37,7 +38,7 @@ const suite = z.object({
   suites: z.array(z.unknown()).optional(),
 });
 const report = z.object({
-  config: z.object({ version: z.string().regex(/^1\.\d+\.\d+$/) }),
+  config: z.object({ failOnFlakyTests: z.boolean().optional(), version: z.string().regex(/^1\.\d+\.\d+$/) }),
   suites: z.array(z.unknown()),
   errors: z.array(z.unknown()),
   stats: z.object({ expected: count, unexpected: count, flaky: count, skipped: count }),
@@ -65,5 +66,5 @@ export function readPlaywrightReport(file: string) {
   if (outcomes.some(key => stats[key] !== totals[key])) {
     throw new Error('Outcome counts disagree with the test list');
   }
-  return { source: 'playwright-json', version: config.version, stats, globalErrorCount: errors.length, tests };
+  return { source: 'playwright-json', version: config.version, failOnFlakyTests: config.failOnFlakyTests, stats, globalErrorCount: errors.length, tests };
 }

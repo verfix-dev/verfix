@@ -15,14 +15,15 @@
     "test:framework-detect": "ts-node test/framework-detect.test.ts",
     "test:env-interpolation": "ts-node test/env-interpolation.test.ts",
     "test:timeline": "ts-node test/timeline.test.ts",
-    "test:playwright-report": "ts-node test/playwright-report.test.ts",
+    "test:playwright-report": "ts-node test/playwright-report.test.ts && ts-node test/analyze.test.ts",
     "test:local-run": "ts-node test/local-run.test.ts"
   },
   "bin": {
     "verfix": "dist/index.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "skills"
   ],
   "keywords": [
     "browser-testing",
