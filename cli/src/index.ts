@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { readPlaywrightReport } from './playwright-report';
 import { Command } from 'commander';
 import chalk from 'chalk';
 import ora from 'ora';
@@ -66,6 +67,21 @@ program
   .name('verfix')
   .description('AI Verification Runtime CLI — reliable browser verification for AI-generated software')
   .version(version);
+
+program
+  .command('import-playwright <report>')
+  .description('Experimental: summarize a Playwright Test JSON report offline')
+  .action((report: string) => {
+    try {
+      emitJson(readPlaywrightReport(report));
+    } catch {
+      // Parser messages can include sensitive snippets of the supplied file.
+      emitJsonError({
+        error: 'invalid_playwright_report',
+        message: 'Cannot read report. Expected Playwright 1.x JSON reporter output up to 32 MiB with matching outcome counts.',
+      });
+    }
+  });
 
 function refreshRuntimePortsFromContainerIfRunning(): void {
   const state = getContainerState();
