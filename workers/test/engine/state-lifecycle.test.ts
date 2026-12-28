@@ -160,6 +160,13 @@ async function main() {
     const after = fs.readFileSync(path.join(dir, 'state', 'auth.json'), 'utf-8');
     assert(before === after, 'refreshState: false left the state file untouched');
 
+    const invalid = await run(url, dir, [{
+      ...loginFlow, name: 'missing-value', saveState: 'unsafe',
+      steps: [{ action: 'assert', assertion: { type: 'url_contains' } }, ...loginFlow.steps.slice(1)],
+    }]);
+    assert(!invalid.passed && !invalid.network_requests.some(req => req.url.endsWith('/token')),
+      'an incomplete inline check cannot pass by matching the empty string');
+
     // A failed inline check must stop the click and any subsequent state writes.
     const failed = await run(url, dir, [{
       ...loginFlow, name: 'guarded', saveState: 'unsafe',

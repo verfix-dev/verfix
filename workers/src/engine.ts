@@ -398,6 +398,7 @@ async function execute(
             flow.mode || data.mode, data.task, tracker, flow.name, stateRestored, consoleExcludes
           );
           const completed = await executeFlow(page, flow, data, tracker, async (assertion, stepIndex) => {
+            ranFlowAssertions = true;
             const [result] = await checkFlow([assertion]);
             assertionResults.push({ ...result, step_index: stepIndex });
             return result.passed;

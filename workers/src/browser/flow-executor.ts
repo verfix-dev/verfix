@@ -36,6 +36,11 @@ export async function executeFlow(
         throw new Error(`Flow "${flow.name}" step ${index}: assert requires a non-optional assertion and an assertion runner`);
       }
       const assertion = { ...step.assertion, timeout: step.assertion.timeout ?? step.timeout };
+      const needsValue = ['url_contains', 'title_contains', 'network_request_success'].includes(assertion.type)
+        || assertion.type === 'text_visible';
+      if (needsValue && (typeof assertion.value !== 'string' || !assertion.value.trim())) {
+        throw new Error(`Flow "${flow.name}" step ${index}: ${assertion.type} requires a non-empty value`);
+      }
       if (!await check(assertion, index)) return false;
       continue;
     }
