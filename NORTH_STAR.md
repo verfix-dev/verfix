@@ -1,96 +1,48 @@
-# Verfix North Star
+# Verfix product vision
 
-*Derived 2026-07-08 from a full repo + market review. Companion to [ROADMAP.md](./ROADMAP.md)
-(the how); this is the what and the why-us. Re-review quarterly; delete sections that stop being true.*
+**Make it effortless for developers and their AI agents to understand how people use a project and verify the journeys a change could affect.**
 
----
+A developer should be able to hand a task to a new agent without explaining the application from scratch. The agent should know which user flows matter, what evidence already exists, and what still needs checking. A developer working alone should get the same answers.
 
-## The goal, in one sentence
+## What this should feel like
 
-> **Verfix is the verification gate every AI-generated change passes on its way to users:**
-> agents author a flow once, then it is replayed deterministically — in the agent's
-> edit→verify loop, at the PR gate, and against the deployed app — for zero tokens, with
-> typed failures that close the agent's fix loop and results humans can trust without
-> opening a browser themselves.
+A developer says, “I changed how drafts are saved. Check that customers can still finish an order.”
 
-"Best in its field" therefore does **not** mean best browser automation, best test framework,
-or best AI agent. Those fields have entrenched winners (Playwright, Stagehand, browser-use).
-Verfix's field is one layer up and currently unoccupied: **the trust layer between an AI
-coding agent's claim of "done" and the users the change ships to.** The pain it removes is
-specific: today, when an agent's PR is raised, merged, or deployed, a human still has to
-click through the app to know it worked. Win that layer.
+Verfix finds the existing Playwright tests. It connects saving a draft to leaving the page, reopening the order and submitting it. It shows where each connection came from, runs the relevant checks in the configured test environment and gives the developer and agent the same result.
 
-## The one metric
+> **Draft recovery failed.** The customer entered three items. Save returned 200. After reopening, the order contained two items.
+>
+> **Next check** — compare the save payload with the reopened order. The response code alone cannot explain where the item was lost.
+>
+> **Still unverified** — submission after recovery and guest checkout. No guest fixture was available.
 
-**Loop-closure rate** — % of typed failures that a coding agent fixes without human help,
-measured on a testbed of deliberately broken apps (ROADMAP Phase 3). Every feature, every
-`fix_hint` edit, every failure-payload change is judged by whether it moves this number.
+After a fix, Verfix repeats the same check with fresh data and retains both results. The next agent can recover the journey from the project without replaying the entire investigation.
 
-Supporting metrics: time-to-first-green-run (target < 5 min from `npx verfix init` in a
-clean repo), and number of repos whose CI is gated by Verfix (starting with this one).
+This is the target experience. The [0.5.0 candidate](https://github.com/verfix-dev/verfix/pull/135) starts with read-only analysis of a saved Playwright JSON report. That report alone cannot establish the full journey, inspect a save payload or verify a fix.
 
-## Why Verfix wins this layer (the differentiation, honestly ranked)
+## How Verfix earns project knowledge
 
-1. **The source guard.** No other tool detects an agent editing application source to make
-   its own check pass. Reward-hacking in coding agents is now a mainstream concern; Verfix
-   has the only shipped, typed answer (`source_changes`, `warn`/`block`). This is the
-   hardest thing on this list to copy, because it only exists if you take the verify loop
-   seriously as a product.
-2. **The frozen failure taxonomy + `fix_hint` contract.** 8 stable type strings agents
-   pattern-match on, semver-guarded field names, depth in `details` not in new types.
-   Interaction tools return prose; Verfix returns a contract.
-3. **Zero-token deterministic replay, local-first.** Strict mode needs no key, no Docker,
-   no network. Note: this pillar is *eroding* — Stagehand caches actions ("costs approach
-   zero after the first run") and Playwright CLI cut MCP token usage ~4x. Determinism and
-   the contract must carry more weight over time than raw token savings.
-4. **One config, four contexts.** The same `verfix.config.json` runs in the agent's loop,
-   on the developer's machine, as a GitHub Actions PR gate, and against the deployed app
-   (preview or production URL — the engine already does this via `run --url`; Phase 4
-   wires it up). Nobody else's artifact is portable across all four.
+1. **Start with what the team owns.** Discover existing tests, configuration, routes and recorded steps. Keep the original Playwright suite, fixtures and CI verdict. Offer one obvious starting action with no required plugin, hosted service, AI key or second test format.
+2. **Connect actions to outcomes.** For each journey, show the user goal, prerequisites, actions, expected outcomes and supporting evidence. Link each fact to a test, assertion, requirement or observed run. Label inferred relationships. An observed result alone cannot define correct behaviour.
+3. **Remember only useful context.** Keep a small, inspectable local index with source revisions. Refresh stale links when tests or routes change. Rebuild from source if deleted. Exclude credentials, field contents and raw traces by default.
+4. **Verify with appropriate scope.** Explain why a change may affect a journey. Recommend broader testing when links are weak. Preserve required CI checks. In projects without tests, offer an exploratory smoke check and identify which outcomes still need confirmation.
+5. **Explain the result once.** Show what passed, what failed, what was skipped or blocked and what remains unknown. Give a specific next step with a pointer to the evidence. Expose the same facts as structured output for agents.
 
-What is explicitly **not** a differentiator: exploratory mode (same technique as every
-LLM-browser tool), breadth of browser actions (Playwright MCP has 40+; we cap at the top
-80% of flows), cross-browser, and the dashboard.
+## What we protect
 
-## The five gaps between the claim and the repo (close in this order)
+- Keep strict replay deterministic and local. Preserve the source guard, stable failure types, original failures and existing workflows.
+- Never silently weaken an assertion or treat an inferred expectation as an approved requirement. Keep repair proposals reviewable and verify accepted changes with the original check.
+- Respect the developer's execution boundary. Reading a report never launches a project. Running project code, submitting forms and changing data require an appropriate test environment and authorization.
+- Keep complexity inside Verfix. Remove steps before adding commands. Skills and MCP are optional ways to access the same capabilities.
 
-1. **Verfix does not verify Verfix.** No `verfix.config.json` in this repo, no `testbed/`
-   (CONTRIBUTING and CLAUDE.md reference one that doesn't exist), and CI contains only a
-   publish workflow — no tests, no verification run, no JSON-purity guard. For a trust
-   product this is the credibility gap; a stranger who checks will conclude we don't
-   believe our own pitch. *(ROADMAP Phase 1, still open.)*
-2. **Docs that describe a product that doesn't exist.** `docs/6-resources/benchmarks.md`
-   claims continuous benchmarking that isn't running; `docs/4-guides/hybrid-mode.md`
-   documents a deleted mode; four Docker guides dominate the guides section for a frozen
-   opt-in mode. Deterministic-first tools cannot have aspirational docs — delete or mark
-   them. *(ROADMAP Phase 1 "delete drift", still open.)*
-3. **The recommended workflow's middle step has no tooling.** Our own positioning doc says
-   "explore once → **compile** into a flow → verify forever," but nothing compiles: an
-   exploratory run throws its discovered steps away. Shipping `--emit-flow` (exploratory
-   run prints a ready-to-paste flow config) makes authoring near-free and turns every
-   competitor's exploration strength into our funnel. This is the adoption cliff: every
-   rival is zero-authoring-cost; we ask for JSON up front.
-4. **The moat is asserted, not measured.** Until the loop-closure harness exists and the
-   number is published, "agents close the loop with Verfix" is marketing. Once published,
-   it's a benchmark competitors have to answer. *(ROADMAP Phase 3.)*
-5. **Zero distribution surface where agents live.** Vercel ships agent-browser as a Claude
-   Code skill; Playwright MCP is one config line in every client. Verfix requires a human
-   to install and init first. Package the existing AGENTS.md machinery as a Claude Code
-   skill/plugin and a thin MCP server (expose `verfix_run`, `verfix_show`, `verfix_probe`
-   as tools) so an agent can adopt Verfix mid-task. *(ROADMAP Phase 5.)*
+## How we know it helps
 
-## Definition of "best in field" (check yearly, all must hold)
+**Primary measure** — time from a fresh checkout of a runnable Playwright project to a correct, actionable result. Aim for under five minutes without app edits, manual journey mapping or new test configuration. Count setup time and failed attempts. A green run with no relevant assertions does not qualify.
 
-- [ ] This repo's own CI is gated by `verfix run` on the dashboard + a testbed app.
-- [ ] Published loop-closure rate, improving release over release.
-- [ ] A stranger's agent can go from `npx verfix init` to a green gated PR in < 5 minutes
-      without the human writing a flow by hand.
-- [ ] `verfix.config.json` is recognized in agent-tooling discussions as the portable
-      verification artifact (the thing you commit so the *next* agent doesn't re-explore).
-- [ ] Source guard cited by name when people discuss agent reward-hacking mitigations.
+Compare with the same project and agent using Playwright alone. Record time to a verified fix, manual interventions, missed journeys, incorrect diagnoses and repeat use. Test deliberately broken cases. Publish the number of trials and every false pass. A missed seeded defect blocks a claim of improved reliability.
 
-## Standing constraints (from ROADMAP, restated because they are the brand)
+## How we get there
 
-One schema. Frozen taxonomy, rich details. Local-first invariant — no feature may require
-Docker, an API key, or a network service in the default path. Deletion over addition.
-Deterministic first: never reach for an LLM where a selector, assertion, or retry works.
+The [roadmap](ROADMAP.md) records release scope. The [execution checklist](https://github.com/verfix-dev/verfix/issues/122) tracks the next experiment, cuts and decision criteria. Keep one active product priority at a time.
+
+The [previous strategy review](https://github.com/verfix-dev/verfix/blob/b1286b19c96bba78659536988912ac3e3c27d1af/NORTH_STAR.md) remains available for historical context.
