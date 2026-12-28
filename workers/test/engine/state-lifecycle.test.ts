@@ -49,7 +49,9 @@ function startServer(): Promise<{ url: string; close: () => void }> {
   const issue = () => `t${seq++}`;
   const server = http.createServer((req, res) => {
     const u = new URL(req.url || '/', 'http://localhost');
-    if (u.pathname === '/token') {
+    if (u.pathname === '/auth') {
+      res.writeHead(401).end('denied');
+    } else if (u.pathname === '/token') {
       res.writeHead(200, { 'content-type': 'text/plain' }).end(issue());
     } else if (u.pathname === '/rotate') {
       const t = u.searchParams.get('t') || '';
@@ -151,6 +153,15 @@ async function main() {
     assert(e.passed, 'useState flow with refreshState: false passes');
     const after = fs.readFileSync(path.join(dir, 'state', 'auth.json'), 'utf-8');
     assert(before === after, 'refreshState: false left the state file untouched');
+
+    const unrelated = await run(url, dir, [
+      { name: 'denied', steps: [{ action: 'navigate', url: '/auth' }] },
+      { ...dashFlow, assertions: [{ type: 'url_contains', value: 'unreachable' }] },
+    ]);
+    assert(unrelated.network_requests.some(r => r.status === 401 && r.flow_name === 'denied'),
+      'the initial flow denial remains in the trace');
+    assert(unrelated.assertions.some(a => a.flow_name === 'dash' && !a.passed &&
+      !a.findings?.some(f => f.code === 'stale_session')), 'earlier denial cannot implicate a restored flow');
 
     console.log('\n✅ state-lifecycle: all checks passed');
   } finally {

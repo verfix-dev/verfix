@@ -260,7 +260,9 @@ async function execute(
         try { await ctx.close(); } catch { /* already closed */ }
       };
     }
-    const requestStartTimes = new Map<any, number>();
+    // Attribute late responses to the flow that initiated the request.
+    let activeFlow = data.flows?.[0]?.name;
+    const requestStartTimes = new Map<any, { at: number; flow?: string }>();
 
     page.on('console', msg => {
       const ts = new Date().toISOString();
@@ -275,17 +277,18 @@ async function execute(
       });
     });
     page.on('request', request => {
-      requestStartTimes.set(request, Date.now());
+      requestStartTimes.set(request, { at: Date.now(), flow: activeFlow });
     });
     page.on('response', response => {
       const status = response.status();
       const request = response.request();
       const start = requestStartTimes.get(request);
-      const timingMs = start ? Math.max(0, Date.now() - start) : 0;
+      const timingMs = start ? Math.max(0, Date.now() - start.at) : 0;
       requestStartTimes.delete(request);
       if (networkRequests.length >= MAX_NETWORK_REQUESTS) networkRequests.shift();
       networkRequests.push({
         url: response.url(),
+        flow_name: start?.flow,
         method: request.method(),
         status,
         timing_ms: Math.round(timingMs),
@@ -355,6 +358,7 @@ async function execute(
       if (data.flows && data.flows.length > 0) {
         console.log('\n▶ Executing flows...');
         for (const [flowIndex, flow] of data.flows.entries()) {
+          activeFlow = flow.name;
           if (flow.clearState) {
             // ponytail: clears cookies + local/session storage only — leaves
             // IndexedDB/service workers untouched. Upgrade to a fresh

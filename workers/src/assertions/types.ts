@@ -216,6 +216,7 @@ export interface ConsoleLine {
 }
 
 export interface NetworkRequest {
+  flow_name?: string;
   url: string;
   method: string;
   status: number;

@@ -287,7 +287,8 @@ export async function runAssertions(
         page_state: pageState ?? undefined,
         console_exclude_patterns: consoleExcludePatterns,
         console_logs: consoleLogs,
-        network_requests: networkRequests,
+        // A denial before this flow restored its session is unrelated.
+        network_requests: flowName ? networkRequests.filter(r => r.flow_name === flowName) : networkRequests,
       });
       if (found.length > 0) {
         findings = found;
