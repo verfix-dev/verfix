@@ -24,6 +24,7 @@ import {
   evaluateSourceChanges, buildSourceFinding, clearSourceBaseline,
   type SourceCodePolicy, type SourceChanges,
 } from './source-guard';
+import { exportPlaywright } from './playwright-export';
 import { interpolateEnv, interpolateStep, interpolateAssertions, MissingEnvVarError } from './config/interpolate';
 
 
@@ -1061,6 +1062,26 @@ program
       console.error(chalk.red(`\n✗ Error: ${errorMsg}`));
       await captureTelemetry(1, errorMsg);
       process.exit(1);
+    }
+  });
+
+program
+  .command('export-playwright <config>')
+  .description('Experimental: write one strict flow as standalone Playwright Test TypeScript to stdout')
+  .action((config: string) => {
+    let input: unknown;
+    try {
+      input = JSON.parse(fs.readFileSync(config, 'utf8'));
+    } catch {
+      console.error('Cannot read config as JSON');
+      process.exitCode = 2;
+      return;
+    }
+    try {
+      process.stdout.write(exportPlaywright(input));
+    } catch (error) {
+      console.error('Cannot export:', (error as Error).message);
+      process.exitCode = 2;
     }
   });
 
