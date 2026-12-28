@@ -3,6 +3,7 @@ import { ASSERTION_TYPES, AssertionDefinition, AssertionResult, ConsoleLine, Net
 import { inferFailureType, renderFixHint } from './failure-hints';
 import { appendTopFinding, Finding, isThirdPartySource, runAnalyzers } from './analyzers';
 import { resolveWithHealing } from '../ai/self-healing';
+import { checkField } from './field';
 import { EventTracker } from '../artifacts/event-tracker';
 import { collectPageState, PageState } from '../artifacts/page-state';
 import { appendTopSuggestion, collectSelectorContext } from './selector-suggestions';
@@ -186,6 +187,11 @@ export async function runAssertions(
         });
         break;
       }
+
+      case 'input_value':
+      case 'attribute_equals':
+        result = await timed(() => checkField(page, assertion));
+        break;
 
       case 'selector_count': {
         const selector = assertion.selector || '';

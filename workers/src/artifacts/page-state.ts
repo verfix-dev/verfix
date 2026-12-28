@@ -136,7 +136,7 @@ function probePage(caps: { maxDialogs: number; maxElements: number }): ProbeResu
       el.getAttribute('aria-label')
       || (el as HTMLInputElement).placeholder
       || el.textContent
-      || (el as HTMLInputElement).value
+      || (el instanceof HTMLInputElement && el.type === 'password' ? '' : (el as HTMLInputElement).value)
       || ''
     ).trim().replace(/\s+/g, ' ').slice(0, 60);
     visible_elements.push({ role, name });
