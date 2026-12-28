@@ -49,6 +49,17 @@
       ]
     },
     {
+      "id": "dismiss-prompt",
+      "name": "Dismiss a visible prompt",
+      "steps": [
+        { "action": "navigate", "url": "/" },
+        { "action": "assert", "assertion": { "type": "selector_visible", "selector": "#prompt" } },
+        { "action": "click", "selector": "#prompt button" },
+        { "action": "assert", "assertion": { "type": "selector_count", "selector": "#prompt", "count": 0 } }
+      ],
+      "assertions": [{ "type": "no_console_errors" }]
+    },
+    {
       "id": "todo-list-count",
       "name": "Todo list renders the expected number of items",
       "steps": [

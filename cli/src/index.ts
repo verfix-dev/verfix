@@ -1222,6 +1222,9 @@ program
       (config.flows || []).forEach((flow: any, idx: number) => {
         const id = flow.id || flow.name || `flow_${idx + 1}`;
         (flow.steps || []).forEach((step: any, stepIdx: number) => {
+          if (step.action === 'assert') {
+            checkAssertions([step.assertion], `flows[${idx}] (${id}).steps[${stepIdx}]`);
+          }
           const content = step?.file?.content;
           if (typeof content === 'string' && Buffer.byteLength(content, 'utf8') > MAX_INLINE_FILE_BYTES) {
             warnings.push(`flows[${idx}] (${id}).steps[${stepIdx}]: inline file content is ${Math.round(Buffer.byteLength(content, 'utf8') / 1024)}KB — commit it as a fixture and use a "file" path instead (inline is for tiny files)`);
@@ -2251,6 +2254,7 @@ function normalizeFlows(flows: any[]): any[] {
         const step = interpolateStep(rawStep, `${flowPath}.steps[${stepIdx}]`);
         return {
           action: step.action,
+          assertion: step.assertion,
           target: step.testId
             ? { testId: step.testId }
             : step.selector
@@ -2337,13 +2341,14 @@ function slimPageState(ps: any): FailurePageState | undefined {
   return slim;
 }
 
-function buildFailures(result: any): Array<{ type: string; flow?: string; assertion?: string; selector?: string; source_url?: string; detail?: string; fix_hint?: string; findings?: FailureFinding[]; page_state?: FailurePageState; suggested_selectors?: FailureSuggestion[]; dom_snippet?: string }> {
+function buildFailures(result: any): Array<{ type: string; flow?: string; step_index?: number; assertion?: string; selector?: string; source_url?: string; detail?: string; fix_hint?: string; findings?: FailureFinding[]; page_state?: FailurePageState; suggested_selectors?: FailureSuggestion[]; dom_snippet?: string }> {
   const failures = (result.assertions || [])
     .filter((a: any) => !a.passed)
     .map((a: any) => ({
       type: a.failure_type || 'assertion_failed',
       // Locate the failure without the raw timeline: which flow, which assertion.
       flow: a.flow_name,
+      step_index: a.step_index,
       assertion: a.type,
       selector: a.details?.selector || a.details?.resolved_selector,
       // console_error only: where the offending console message originated.

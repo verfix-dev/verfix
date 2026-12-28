@@ -32,6 +32,8 @@ function jobConsoleExcludes(data: JobPayload): string[] {
   return [
     ...(data.assertions ?? []),
     ...(data.flows ?? []).flatMap(f => f.assertions ?? []),
+    ...(data.flows ?? []).flatMap(f => (f.steps ?? []).flatMap(s =>
+      s.action === 'assert' && s.assertion ? [s.assertion] : [])),
   ].filter(a => a.type === 'no_console_errors').flatMap(a => a.exclude ?? []);
 }
 
@@ -351,6 +353,7 @@ async function execute(
       ];
       const consoleExcludes = jobConsoleExcludes(data);
       let ranFlowAssertions = false;
+      let stoppedAtAssertion = false;
 
       if (data.flows && data.flows.length > 0) {
         console.log('\n▶ Executing flows...');
@@ -389,7 +392,21 @@ async function execute(
             }
           }
 
-          await executeFlow(page, flow, data, tracker);
+          const flowPage = page;
+          const checkFlow = (checks: AssertionDefinition[]) => runAssertions(
+            flowPage, checks, consoleLogs, networkRequests, artifactsDir, data.id,
+            flow.mode || data.mode, data.task, tracker, flow.name, stateRestored, consoleExcludes
+          );
+          const completed = await executeFlow(page, flow, data, tracker, async (assertion, stepIndex) => {
+            const [result] = await checkFlow([assertion]);
+            assertionResults.push({ ...result, step_index: stepIndex });
+            return result.passed;
+          });
+          if (!completed) {
+            // No more actions, end-state checks, or session writes after a failed precondition.
+            stoppedAtAssertion = true;
+            break;
+          }
           await waitForStableDOM(page, 400, 5000);
           tracker.pushEvent('dom_change', `DOM stabilized after flow ${flow.name}`, { flow: flow.name }, { category: 'info' });
 
@@ -397,9 +414,7 @@ async function execute(
           if (flow.assertions && flow.assertions.length > 0) {
             ranFlowAssertions = true;
             console.log(`\n🔍 Running ${flow.assertions.length} flow assertion(s)...`);
-            const flowResults = await runAssertions(
-              page, flow.assertions, consoleLogs, networkRequests, artifactsDir, data.id, flow.mode || data.mode, data.task, tracker, flow.name, stateRestored, consoleExcludes
-            );
+            const flowResults = await checkFlow(flow.assertions);
             assertionResults.push(...flowResults);
             flowPassed = flowResults.every(r => r.passed);
           }
@@ -427,13 +442,13 @@ async function execute(
         }
       }
 
-      if (data.assertions && data.assertions.length > 0) {
+      if (!stoppedAtAssertion && data.assertions && data.assertions.length > 0) {
         console.log(`\n🔍 Running ${data.assertions.length} assertion(s)...`);
         const baseResults = await runAssertions(
           page, data.assertions, consoleLogs, networkRequests, artifactsDir, data.id, data.mode, data.task, tracker, undefined, undefined, consoleExcludes
         );
         assertionResults.push(...baseResults);
-      } else if (!ranFlowAssertions) {
+      } else if (!stoppedAtAssertion && !ranFlowAssertions) {
         console.log(`\n🔍 Running ${defaultAssertions.length} assertion(s)...`);
         const baseResults = await runAssertions(
           page, defaultAssertions, consoleLogs, networkRequests, artifactsDir, data.id, data.mode, data.task, tracker, undefined, undefined, consoleExcludes

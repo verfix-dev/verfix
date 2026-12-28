@@ -64,6 +64,10 @@ function test_interpolate_assertions_resolves_value() {
   withEnv({ EXPECTED_TITLE: 'Dashboard' }, () => {
     const [assertion] = interpolateAssertions([{ type: 'title_contains', value: '${EXPECTED_TITLE}' }], 'assertions')!;
     assert.strictEqual(assertion.value, 'Dashboard');
+    const step = interpolateStep({ action: 'assert', assertion: {
+      type: 'title_contains', value: '${EXPECTED_TITLE}',
+    } }, 'flows[0].steps[2]');
+    assert.strictEqual(step.assertion.value, 'Dashboard');
   });
   console.log('✓ interpolateAssertions resolves ${VAR} in assertion value');
 }

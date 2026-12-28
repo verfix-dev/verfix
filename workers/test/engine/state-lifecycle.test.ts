@@ -107,7 +107,12 @@ const loggedOut = { type: 'selector_visible' as const, selector: '#status.out', 
 
 const loginFlow: Flow = {
   name: 'login',
-  steps: [{ action: 'click', target: { selector: '#login' } }],
+  steps: [
+    { action: 'assert', assertion: loggedOut },
+    { action: 'click', target: { selector: '#login' } },
+    { action: 'wait_for_selector', target: { selector: '#status.in' } },
+    { action: 'assert', assertion: loggedIn },
+  ],
   assertions: [loggedIn],
   saveState: 'auth',
 };
@@ -121,6 +126,9 @@ async function main() {
     // 1. saveState persists a verified session.
     const a = await run(url, dir, [loginFlow]);
     assert(a.passed, 'login flow with saveState passes');
+    assert(a.assertions.length === 3 && a.assertions[0].step_index === 0 &&
+      a.assertions[1].step_index === 3 && a.assertions[2].step_index === undefined,
+      'inline and end-of-flow checks appear in execution order');
     const t0 = stateToken(dir);
     assert(!!t0, `state file holds the issued token (${t0})`);
 
@@ -151,6 +159,18 @@ async function main() {
     assert(e.passed, 'useState flow with refreshState: false passes');
     const after = fs.readFileSync(path.join(dir, 'state', 'auth.json'), 'utf-8');
     assert(before === after, 'refreshState: false left the state file untouched');
+
+    // A failed inline check must stop the click and any subsequent state writes.
+    const failed = await run(url, dir, [{
+      ...loginFlow, name: 'guarded', saveState: 'unsafe',
+      steps: [{ action: 'assert', assertion: loggedIn }, ...loginFlow.steps.slice(1)],
+    }, loginFlow]);
+    const [failure] = failed.assertions;
+    assert(!failed.passed && failed.status === 'completed' && failed.assertions.length === 1 &&
+      failure.flow_name === 'guarded' && failure.step_index === 0 &&
+      failure.failure_type === 'selector_not_found', 'failed guard preserves the original assertion and location');
+    assert(!failed.network_requests.some(req => req.url.endsWith('/token')), 'the login click never ran');
+    assert(!fs.existsSync(path.join(dir, 'state', 'unsafe.json')), 'failed guard did not save state');
 
     console.log('\n✅ state-lifecycle: all checks passed');
   } finally {

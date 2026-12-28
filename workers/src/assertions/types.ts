@@ -57,12 +57,14 @@ export interface AssertionResult {
   // default (page_loaded / no_console_errors) assertions. Used by the dashboard
   // assertion tab to group results by flow.
   flow_name?: string;
+  step_index?: number; // zero-based for inline assertions
 }
 
 export interface FlowStep {
   action: 'click' | 'type' | 'navigate' | 'wait_for_selector' | 'press'
-    | 'select_option' | 'check' | 'uncheck' | 'hover' | 'upload_file'
+    | 'assert' | 'select_option' | 'check' | 'uncheck' | 'hover' | 'upload_file'
     | 'wait_for_url' | 'wait_for_network_idle';
+  assertion?: AssertionDefinition;
   target?: {
     testId?: string;
     selector?: string;

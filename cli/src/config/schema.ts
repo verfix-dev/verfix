@@ -7,8 +7,26 @@ export const VerfixAIConfigSchema = z.object({
   model: z.string().min(1, 'Model name cannot be empty'),
 })
 
+export const FlowAssertionSchema = z.object({
+  type: z.string(),
+  count: z.number().int().nonnegative().optional(),
+  selector: z.string().optional(),
+  value: z.string().optional(),
+  timeout: z.number().optional(),
+  // network_request_success: replaces the default 200-399 pass range when set.
+  acceptStatuses: z.array(z.number().int()).min(1).optional(),
+  // no_console_errors: regex patterns; matching errors are ignored.
+  exclude: z.array(z.string()).optional().refine(
+    (patterns) => !patterns || patterns.every((p) => {
+      try { new RegExp(p); return true } catch { return false }
+    }),
+    { message: 'exclude must contain valid regex patterns' },
+  ),
+})
+
 export const FlowStepSchema = z.object({
   action: z.string(),
+  assertion: FlowAssertionSchema.optional(),
   selector: z.string().optional(),
   testId: z.string().optional(),
   text: z.string().optional(),
@@ -35,22 +53,8 @@ export const FlowStepSchema = z.object({
   ]).optional(),
   // CSS selector of an <iframe>; the step's target is resolved inside that frame.
   frame: z.string().optional(),
-})
-
-export const FlowAssertionSchema = z.object({
-  type: z.string(),
-  selector: z.string().optional(),
-  value: z.string().optional(),
-  timeout: z.number().optional(),
-  // network_request_success: replaces the default 200-399 pass range when set.
-  acceptStatuses: z.array(z.number().int()).min(1).optional(),
-  // no_console_errors: regex patterns; matching errors are ignored.
-  exclude: z.array(z.string()).optional().refine(
-    (patterns) => !patterns || patterns.every((p) => {
-      try { new RegExp(p); return true } catch { return false }
-    }),
-    { message: 'exclude must contain valid regex patterns' },
-  ),
+}).refine(step => step.action !== 'assert' || (step.assertion?.type && !step.optional), {
+  message: 'assert requires a non-optional assertion with a type',
 })
 
 export const FlowSchema = z.object({
