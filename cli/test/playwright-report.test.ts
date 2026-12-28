@@ -42,8 +42,8 @@ try {
   assert.deepEqual(summary.tests.map(t => [t.projectId, t.status]), [['p1', 'unexpected'], ['p2', 'flaky']]);
   assert.deepEqual(summary.tests[1].results.map(r => r.retry), [0, 1]);
   const first = summary.tests[0].results[0];
-  assert.deepEqual(first.attachments.map(a => a.evidence), ['unverified_path', 'inline_omitted', 'missing']);
-  assert.equal(first.attachments[0].path, '../../absent.zip');
+  assert.equal(first.attachmentCount, 3);
+  assert.ok(!JSON.stringify(summary).includes('absent.zip'));
   assert.ok(!JSON.stringify(summary).includes('private'));
 
   for (const invalid of [
@@ -57,6 +57,8 @@ try {
   fs.writeFileSync(file, '{');
   assert.throws(() => readPlaywrightReport(file));
   assert.throws(() => readPlaywrightReport(dir));
+  fs.truncateSync(file, 32 * 1024 * 1024 + 1);
+  assert.throws(() => readPlaywrightReport(file), /32 MiB/);
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
 }

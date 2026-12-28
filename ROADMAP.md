@@ -2,7 +2,11 @@
 
 **Goal:** Be the trust layer between an AI coding agent's claim of "done" and your users — the same flow, authored once, is replayed deterministically at three moments: in the agent's edit→verify loop, at the PR gate, and against the deployed app. Typed failures close the agent's fix loop without a human; the PR comment and post-deploy result tell humans it worked without them clicking through the app. (Expanded, with the metric and the definition of "best in field," in [NORTH_STAR.md](./NORTH_STAR.md).)
 
-**Where we are:** local-first runtime works end-to-end (in-process engine, typed failures, traces, source guard); `verfix` 0.3.7 / `@verfix/engine` 0.1.5 are on npm. The engine supports 12 actions (incl. form interaction, upload, iframe targeting, auth state reuse) and 8 failure types. Two independent coding-agent field reviews exist (a live SaaS app, and the-internet testbed — see the backlogs below); the second one recommends Verfix as the agent trust layer. We still have ~zero users. Everything below is ordered by what gets us from "works" to "used," and every phase has an explicit exit condition so we don't polish forever.
+## Current release focus
+
+[Decision tracker #122](https://github.com/verfix-dev/verfix/issues/122) sets one priority for CLI 0.5.0. Help a developer supervising a coding agent diagnose an existing Playwright JSON report. Ship one read-only command, `verfix analyze`, and an optional skill. The reader stays internal. Preserve the suite, its assertions and its CI verdict.
+
+Pilot on independent projects and measure repeat use and time to a correct diagnosis. Review actual failures before investing in a repair loop. Keep generation, test selection, export, a dashboard and additional browser features outside this release. The phases below record prior plans and implementation history.
 
 **Operating principle:** deterministic first, one config surface, frozen failure taxonomy. Capability grows by adding *steps and assertion detail inside the existing JSON schema* — never by adding a second config format, a plugin system, or a new mode.
 

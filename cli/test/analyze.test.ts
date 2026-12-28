@@ -35,6 +35,8 @@ try {
   assert.ok(!JSON.stringify(result).includes('sensitive'));
   const message = 'Error: expect(locator).toHaveText(expected) failed\nExpected: A\nReceived: B\nTimeout: 20';
   assert.equal(observedSignal('failed', [{ message }]), 'locator_mismatch');
+  const missing = 'Error: expect(locator).toBeVisible() failed\nError: element(s) not found';
+  assert.equal(observedSignal('failed', [{ message: missing }]), 'missing_target');
   assert.equal(observedSignal('timedOut', [{ message }]), 'test_timeout');
   assert.equal(observedSignal('failed', [{ message }, { message }]), 'unknown');
   assert.equal(observedSignal('failed', [{ message: 'HTTP 500' }]), 'unknown');

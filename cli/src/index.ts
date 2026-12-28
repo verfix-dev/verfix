@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 
 import { analyzeReport } from './analyze';
-import { readPlaywrightReport } from './playwright-report';
 import { Command } from 'commander';
 import chalk from 'chalk';
 import ora from 'ora';
@@ -79,21 +78,6 @@ program
       if (!result.passed) process.exitCode = 1;
     } catch {
       emitJsonError({ error: 'invalid_playwright_report', message: 'Expected a Playwright 1.x JSON report up to 32 MiB with matching outcome counts.' });
-    }
-  });
-
-program
-  .command('import-playwright <report>')
-  .description('Experimental: summarize a Playwright Test JSON report offline')
-  .action((report: string) => {
-    try {
-      emitJson(readPlaywrightReport(report));
-    } catch {
-      // Parser messages can include sensitive snippets of the supplied file.
-      emitJsonError({
-        error: 'invalid_playwright_report',
-        message: 'Cannot read report. Expected Playwright 1.x JSON reporter output up to 32 MiB with matching outcome counts.',
-      });
     }
   });
 

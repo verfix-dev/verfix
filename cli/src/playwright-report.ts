@@ -11,16 +11,11 @@ const attempt = z.object({
   status: result,
   duration: z.number().nonnegative(),
   errors: z.array(z.unknown()),
-  attachments: z.array(z.object({
-    name: z.string(),
-    contentType: z.string(),
-    path: z.string().optional(),
-    body: z.string().optional(),
-  }).transform(({ name, contentType, path, body }) => ({
-    name, contentType, path,
-    evidence: path ? 'unverified_path' : body !== undefined ? 'inline_omitted' : 'missing',
-  }))),
-}).transform(({ errors, ...rest }) => ({ ...rest, errorCount: errors.length, signal: observedSignal(rest.status, errors) }));
+  attachments: z.array(z.unknown()),
+}).transform(({ errors, attachments, ...rest }) => ({
+  ...rest, errorCount: errors.length, attachmentCount: attachments.length,
+  signal: observedSignal(rest.status, errors),
+}));
 
 const test = z.object({
   projectId: z.string(),
@@ -30,9 +25,8 @@ const test = z.object({
   results: z.array(attempt),
 });
 const suite = z.object({
-  title: z.string(),
   specs: z.array(z.object({
-    id: z.string(), file: z.string(), line: count, column: count, title: z.string(),
+    id: z.string(), file: z.string(), line: count, column: count,
     tests: z.array(test),
   })),
   suites: z.array(z.unknown()).optional(),

@@ -8,7 +8,7 @@ export function observedSignal(status: string, errors: unknown[]): 'test_timeout
   const message = error.message.slice(0, 4096).replace(/\x1b\[[0-9;]*m/g, '');
   if (/^(?:Error: )?strict mode violation:|^Error: [\w.]+: strict mode violation:/.test(message)) return 'ambiguous_locator';
   if (/^(?:Error: )?expect\(locator\)\.\w+\(.*\) failed/m.test(message)) {
-    if (/^Received:.*element\(s\) not found/m.test(message)) return 'missing_target';
+    if (/^(?:Error|Received):.*element\(s\) not found/m.test(message)) return 'missing_target';
     if (/^Expected:/m.test(message) && /^Received:/m.test(message)) return 'locator_mismatch';
   }
   if (/^(?:Error: )?expect\(received\)\.\w+\(/m.test(message) &&

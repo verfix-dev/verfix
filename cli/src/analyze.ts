@@ -14,9 +14,9 @@ const hints = {
 };
 
 function describe(attempt: Attempt) {
-  const { retry, status, duration, signal, errorCount, attachments } = attempt;
+  const { retry, status, duration, signal, errorCount, attachmentCount } = attempt;
   return { retry, status, duration_ms: duration, error_count: errorCount, signal,
-    attachment_count: attachments.length };
+    attachment_count: attachmentCount };
 }
 
 export function analyzeReport(file: string) {
@@ -34,7 +34,8 @@ export function analyzeReport(file: string) {
     if (!interrupted && outcome !== 'unexpected' && outcome !== 'flaky') continue;
     const attempts = test.results.map(describe);
     const last = attempts[attempts.length - 1];
-    const evidence = { test_index: index, file: test.file, line: test.line, project: test.projectName,
+    const evidence = { test_index: index, spec_id: test.id, project_id: test.projectId,
+      file: test.file, line: test.line, column: test.column, project: test.projectName,
       expected_status: test.expectedStatus, attempts };
     if (interrupted) {
       failures.push({ ...evidence, fix_hint: hints.interrupted });
