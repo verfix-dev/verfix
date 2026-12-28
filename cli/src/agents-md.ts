@@ -803,6 +803,8 @@ lives inside an embedded frame — payment widgets, embedded editors:
 | \`title_contains\` | \`value\` | Page \`<title>\` contains this substring (case-insensitive) |
 | \`no_console_errors\` | — | Zero \`console.error()\` calls during execution (after \`exclude\`, see below) |
 | \`network_request_success\` | \`value\` | All requests matching this URL pattern returned 2xx-3xx, or a status in \`acceptStatuses\` if set |
+| \`selector_enabled\` / \`selector_disabled\` | \`selector\` | Exactly one match in the requested Playwright control state. Check visibility separately. |
+| \`selector_hidden\` | \`selector\` | No visible matches. Absence passes, so verify the page is ready first. |
 | \`selector_count\` | \`selector\`, \`count\` | The selector matches **exactly** \`count\` elements — neither more nor fewer (e.g. a list that must render exactly 3 rows) |
 
 All assertions accept an optional \`timeout\` (ms, default 5000).

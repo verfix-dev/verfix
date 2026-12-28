@@ -1,6 +1,9 @@
 // Assertion types shared across the worker, CLI, and API
 export type AssertionType =
   | 'page_loaded'
+  | 'selector_enabled'
+  | 'selector_disabled'
+  | 'selector_hidden'
   | 'selector_visible'
   | 'text_visible'
   | 'url_contains'
@@ -11,7 +14,7 @@ export type AssertionType =
   | 'selector_count';
 
 export const ASSERTION_TYPES: AssertionType[] = [
-  'page_loaded', 'selector_visible', 'text_visible', 'url_contains',
+  'page_loaded', 'selector_visible', 'selector_enabled', 'selector_disabled', 'selector_hidden', 'text_visible', 'url_contains',
   'no_console_errors', 'network_request_success', 'title_contains', 'exploration_result',
   'selector_count',
 ];

@@ -54,6 +54,46 @@ export async function runAssertions(
         });
         break;
 
+      case 'selector_enabled':
+      case 'selector_disabled':
+      case 'selector_hidden': {
+        const selector = assertion.selector;
+        const expected = assertion.type.slice('selector_'.length);
+        result = await timed(async () => {
+          if (typeof selector !== 'string' || !selector.trim()) return { passed: false, error: assertion.type + ' requires a selector' };
+          const deadline = Date.now() + (assertion.timeout || 5000);
+          const target = page.locator(selector);
+          const details: Record<string, unknown> = { selector, expected };
+          try {
+            if (expected === 'hidden') {
+              // The first visible match disappears only when none are visible.
+              await target.filter({ visible: true }).first().waitFor({
+                state: 'hidden', timeout: Math.max(1, deadline - Date.now()),
+              });
+              return { passed: true, details };
+            }
+            // isEnabled waits for attachment, but does not retry a state mismatch.
+            do {
+              const matches = await target.count();
+              details.matches = matches;
+              details.actual = matches ? 'ambiguous' : 'absent';
+              if (matches === 1) {
+                const enabled = await target.isEnabled({ timeout: Math.max(1, deadline - Date.now()) });
+                details.actual = enabled ? 'enabled' : 'disabled';
+                if (details.actual === expected) return { passed: true, details };
+              }
+              const remaining = deadline - Date.now();
+              if (remaining <= 0) break;
+              await new Promise(resolve => setTimeout(resolve, Math.min(50, remaining)));
+            } while (Date.now() + 1 < deadline);
+            return { passed: false, details, error: 'Expected one ' + expected + ' target, observed ' + details.actual };
+          } catch (e: any) {
+            return { passed: false, details, error: e.message };
+          }
+        });
+        break;
+      }
+
       case 'selector_visible': {
         const selector = assertion.selector || '';
         result = await timed(async () => {
