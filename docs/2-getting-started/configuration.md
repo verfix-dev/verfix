@@ -120,3 +120,13 @@ Use `input_value` after reopening a draft. It checks the live value even if the 
 ```
 
 For a boundary test, enter `abcd` into that field and check both assertions before saving. Repeat the live-value check upon reopening. Use synthetic data. Assertion details omit compared strings, but browser artifacts and typed steps may contain sensitive data.
+
+### Match dynamic text
+
+Use `pattern` instead of `value` for a case-sensitive JavaScript regular expression. Supply the source without slash delimiters. Escape each backslash twice in JSON. The optional selector scopes the search to descendants, and the pattern check waits for a visible match up to `timeout` milliseconds.
+
+```json
+{ "type": "text_visible", "selector": "#results", "pattern": "^\\d+ matching records$", "timeout": 3000 }
+```
+
+This accepts “0 matching records” and “12 matching records”. A hidden match or a matching summary in a different panel cannot satisfy it. Keep using `value` for literal text such as `$12.50`.

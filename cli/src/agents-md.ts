@@ -800,7 +800,7 @@ lives inside an embedded frame — payment widgets, embedded editors:
 | \`selector_visible\` | \`selector\` | A CSS selector is visible in the DOM |
 | \`input_value\` | \`selector\`, \`value\` | Check the live value of a unique input, textarea or select, including the empty string |
 | \`attribute_equals\` | \`selector\`, \`attribute\`, \`value\` | Check that a named attribute exists and exactly matches the string |
-| \`text_visible\` | \`value\` | A text string appears anywhere on the page — or, with \`selector\` also set, only within elements matching that selector (scopes the search instead of searching the whole page) |
+| \`text_visible\` | \`value\` or \`pattern\` | Literal text or a JavaScript regex match appears anywhere on the page — or, with \`selector\` also set, only within elements matching that selector (scopes the search instead of searching the whole page) |
 | \`url_contains\` | \`value\` | Current URL contains this substring |
 | \`title_contains\` | \`value\` | Page \`<title>\` contains this substring (case-insensitive) |
 | \`no_console_errors\` | — | Zero \`console.error()\` calls during execution (after \`exclude\`, see below) |

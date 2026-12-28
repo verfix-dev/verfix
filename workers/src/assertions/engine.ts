@@ -106,20 +106,34 @@ export async function runAssertions(
       }
 
       case 'text_visible': {
-        const text = assertion.value || '';
-        const scope = assertion.selector;
+        const { selector: scope, pattern } = assertion;
         result = await timed(async () => {
-          const details: Record<string, unknown> = scope ? { text, scope } : { text };
+          let text: string | RegExp = assertion.value || '';
+          if (pattern !== undefined) {
+            if (assertion.value !== undefined || typeof pattern !== 'string' || !pattern) {
+              return { passed: false, error: 'text_visible requires either value or a nonempty pattern' };
+            }
+            try {
+              text = new RegExp(pattern);
+            } catch {
+              return { passed: false, error: 'Invalid text_visible regular expression' };
+            }
+          }
+          const details = { ...(pattern === undefined ? { text } : { pattern }), ...(scope && { scope }) };
           try {
             const base = scope ? page.locator(scope) : page;
             // Real pages repeat text; a bare locator would hit Playwright's
             // strict-mode violation on the second match. Pass if any matching
             // text is visible (optionally within the `selector` scope).
-            const visible = await base
-              .getByText(text, { exact: false })
-              .filter({ visible: true })
-              .first()
-              .isVisible({ timeout: assertion.timeout || 5000 });
+            const match = base.getByText(text, { exact: false }).filter({ visible: true }).first();
+            const timeout = assertion.timeout || 5000;
+            if (pattern !== undefined) {
+              // isVisible is an immediate probe. Wait for asynchronous results
+              // for pattern checks while preserving literal timing semantics.
+              await match.waitFor({ state: 'visible', timeout });
+              return { passed: true, details };
+            }
+            const visible = await match.isVisible({ timeout });
             return { passed: visible, details };
           } catch (e: any) {
             return { passed: false, error: e.message, details };

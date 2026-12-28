@@ -33,6 +33,7 @@ export interface AssertionDefinition {
   selector?: string;      // for selector_visible; on text_visible, scopes the text search to matches inside this selector; also selector_count
   value?: string;         // for text_visible, url_contains, title_contains, network_request_success
   timeout?: number;
+  pattern?: string;         // text_visible: regex source instead of literal value
   attribute?: string;       // attribute_equals: attribute name
   acceptStatuses?: number[]; // network_request_success: replaces the default 200-399 range when set
   exclude?: string[];        // no_console_errors: regex patterns to ignore
