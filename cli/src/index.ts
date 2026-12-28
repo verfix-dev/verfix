@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { expandRows } from './config/rows';
 import { Command } from 'commander';
 import chalk from 'chalk';
 import ora from 'ora';
@@ -1086,6 +1087,13 @@ program
     }
 
     const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+    try {
+      config.flows = expandRows(config.flows || []);
+    } catch (e: any) {
+      if (isJsonMode(opts)) emitJsonError({ error: 'config_validation_failed', message: e.message });
+      console.error(chalk.red(e.message));
+      process.exit(2);
+    }
     const flows = config.flows || [];
 
     if (flows.length === 0) {
@@ -1183,6 +1191,7 @@ program
     try {
       const { loadVerfixConfig } = await import('./config/loader');
       config = loadVerfixConfig(configPath);
+      config.flows = expandRows(config.flows || []);
     } catch (e: any) {
       errors.push(e.message);
     }
@@ -1403,6 +1412,7 @@ program
     if (didLoadConfig) {
       try {
         validateConfigSchema(config, configPath);
+        config.flows = expandRows(config.flows || []);
       } catch (e: any) {
         if (isJsonMode(opts)) {
           emitJsonError({ error: 'config_validation_failed', message: e.message, hint: 'Fix the config file to match the schema.' });

@@ -13,7 +13,7 @@
     "test:migration": "ts-node test/config-migration.test.ts",
     "test:noninteractive": "ts-node test/noninteractive.test.ts",
     "test:framework-detect": "ts-node test/framework-detect.test.ts",
-    "test:env-interpolation": "ts-node test/env-interpolation.test.ts",
+    "test:env-interpolation": "ts-node test/env-interpolation.test.ts && ts-node test/rows.test.ts",
     "test:timeline": "ts-node test/timeline.test.ts",
     "test:local-run": "ts-node test/local-run.test.ts"
   },

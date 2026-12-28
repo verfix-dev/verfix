@@ -1,3 +1,4 @@
+import { RowsSchema } from './rows'
 import { z } from 'zod'
 
 export const ProviderIdSchema = z.enum(['openai', 'anthropic', 'gemini', 'openrouter'])
@@ -54,6 +55,7 @@ export const FlowAssertionSchema = z.object({
 })
 
 export const FlowSchema = z.object({
+  rows: RowsSchema.optional(),
   id: z.string().optional(),
   name: z.string().optional(),
   description: z.string().optional(),
