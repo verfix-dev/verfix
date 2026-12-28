@@ -69,6 +69,34 @@ const BASE_HINT = 'Selector "#dashboard" not found in DOM. Add a stable data-tes
   console.log('PASS: stale_session finding emitted and rendered with query string stripped');
 }
 
+// Incidental 401s and successful retries should not displace stronger findings.
+{
+  const analyze = (...network_requests: NetworkRequest[]) => runAnalyzers(bundle({
+    failure_type: 'selector_not_found',
+    state_restored: true,
+    page_url: 'https://app.example.com/',
+    network_requests,
+  }));
+  for (const url of [
+    'https://auth.example.com/products',
+    'https://api.example.com/authors',
+    'https://app.example.com/cart?token=secret',
+    'https://metrics.vendor.net/session',
+    'invalid/auth/session',
+  ]) {
+    assert.deepStrictEqual(analyze(req({ url, status: 401 })), [], url);
+  }
+
+  const url = 'https://api.example.com/oauth2/token';
+  const rejected = req({ url: url + '?token=old', method: 'POST', status: 403 });
+  const success = req({ url: url + '?token=new', method: 'POST', status: 204 });
+  assert.deepStrictEqual(analyze(rejected, success), []);
+  assert.strictEqual(analyze(success, rejected)[0].evidence.url, url);
+  assert.strictEqual(analyze(rejected, { ...success, method: 'GET' })[0].code, 'stale_session');
+  assert.strictEqual(analyze(rejected, { ...success, url: 'https://api.example.com/session' })[0].code, 'stale_session');
+  console.log('PASS: stale_session ignores incidental denials and recovered endpoints');
+}
+
 // ─── Negative case: state_restored false ─────────────────────────────────────
 {
   const findings = runAnalyzers(bundle({
