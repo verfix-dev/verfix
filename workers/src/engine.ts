@@ -213,6 +213,21 @@ async function execute(
   let teardownTrace: string | undefined;
 
   try {
+    // Reject unsupported capture references before even the initial navigation.
+    // Without a literal value, assertions such as url_contains could pass vacuously.
+    const checks: unknown[] = [
+      ...(data.assertions ?? []),
+      ...(data.flows ?? []).flatMap(f => f.assertions ?? []),
+    ];
+    for (const flow of data.flows ?? []) {
+      for (const step of flow.steps ?? []) {
+        if ('assertion' in step) checks.push(step.assertion);
+        if (step.action !== 'type') checks.push(step);
+      }
+    }
+    if (checks.some(check => check && typeof check === 'object' && 'fromCapture' in check && check.fromCapture !== undefined)) {
+      throw new Error('fromCapture is only supported on type steps');
+    }
 
     // ── Auth state reuse: restore ─────────────────────────────────────────────
     // Each flow's declared useState is restored right before THAT flow runs, so

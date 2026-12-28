@@ -26,7 +26,15 @@ export async function executeFlows(page: Page, job: JobPayload, tracker?: EventT
 
 export async function executeFlow(page: Page, flow: Flow, job: JobPayload, tracker?: EventTracker): Promise<void> {
   console.log(`  ▶ Running flow: "${flow.name}"`);
+  const captures = new Map<string, string>();
   for (const step of flow.steps) {
+    if (step.action === 'capture' || step.fromCapture !== undefined) {
+      // Never place captured data in step.value, tracker metadata or Playwright error logs.
+      if ((flow.mode || job.mode || 'strict') !== 'strict') throw new Error('Capture requires strict mode');
+      await executeCaptureStep(page, step, job, captures);
+      tracker?.pushEvent('action', step.action, { flow: flow.name, action: step.action });
+      continue;
+    }
     const rawValue = step.value || step.url || (step.action === 'press' ? step.key : '') || '';
     const stepValue = step.action === 'navigate'
       ? resolveNavigateUrl(rawValue, job.url)
@@ -64,6 +72,53 @@ export async function executeFlow(page: Page, flow: Flow, job: JobPayload, track
       throw err;
     }
   }
+}
+
+async function executeCaptureStep(page: Page, step: FlowStep, job: JobPayload, captures: Map<string, string>) {
+  const reading = step.action === 'capture';
+  const name = reading ? step.as : step.fromCapture;
+  if (typeof name !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
+    throw new Error('Expected a capture name such as record_id');
+  }
+  const selector = step.target?.selector;
+  if (!selector || step.frame || step.optional || step.value !== undefined || step.url !== undefined) {
+    throw new Error('Capture requires a mandatory selector step without frame, value or url');
+  }
+  if (reading) {
+    if (step.fromCapture !== undefined || !['text', 'input'].includes(step.source ?? '')) {
+      throw new Error('capture requires source text or input and cannot use fromCapture');
+    }
+    if (captures.has(name)) throw new Error('Duplicate capture name: ' + name);
+  } else {
+    if (step.action !== 'type') throw new Error('fromCapture requires a type step');
+    if (!captures.has(name)) throw new Error('Undefined capture: ' + name);
+  }
+
+  // Strict locators enforce uniqueness. Never route captured strings through
+  // interpolation or expose raw Playwright errors (fill call logs echo data).
+  const timeout = step.timeout || job.timeout || 10000;
+  const target = page.locator(Object.hasOwn(job.selectors ?? {}, selector) ? job.selectors![selector] : selector);
+  try {
+    await target.waitFor({ state: 'visible', timeout });
+  } catch {
+    throw new Error('Capture requires exactly one visible target');
+  }
+  if (!reading) {
+    try {
+      await target.fill(captures.get(name)!, { timeout });
+    } catch {
+      throw new Error('Could not fill the capture destination');
+    }
+    return;
+  }
+  const value = await target.evaluate((el, source) => {
+    if (source === 'text') return el instanceof HTMLElement ? el.innerText.trim() : null;
+    if (el instanceof HTMLTextAreaElement) return el.value;
+    if (el instanceof HTMLInputElement && ['text', 'search', 'number'].includes(el.type)) return el.value;
+    return null;
+  }, step.source, { timeout }).catch(() => null);
+  if (value === null) throw new Error('Unsupported or unavailable capture source');
+  captures.set(name, value);
 }
 
 async function resolveLocator(

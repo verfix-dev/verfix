@@ -34,7 +34,7 @@
     "test:selector-count": "ts-node test/assertions/selector-count.test.ts",
     "test:optional-steps": "ts-node test/browser/optional-steps.test.ts",
     "test:press-step": "ts-node test/browser/press-step.test.ts",
-    "test:form-steps": "ts-node test/browser/form-steps.test.ts",
+    "test:form-steps": "ts-node test/browser/form-steps.test.ts && ts-node test/browser/capture.test.ts",
     "test:wait-and-frame": "ts-node test/browser/wait-and-frame.test.ts",
     "test:engine": "ts-node test/engine/transport-free.test.ts",
     "test:state": "ts-node test/engine/state-lifecycle.test.ts",

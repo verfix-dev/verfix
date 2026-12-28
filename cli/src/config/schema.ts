@@ -9,6 +9,9 @@ export const VerfixAIConfigSchema = z.object({
 
 export const FlowStepSchema = z.object({
   action: z.string(),
+  as: z.string().optional(),
+  source: z.enum(['text', 'input']).optional(),
+  fromCapture: z.string().optional(),
   selector: z.string().optional(),
   testId: z.string().optional(),
   text: z.string().optional(),

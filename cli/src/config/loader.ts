@@ -90,6 +90,22 @@ export function saveAIConfig(
   fs.writeFileSync(path.join(envDir, '.env'), lines.join('\n') + '\n', 'utf-8')
 }
 
+// Check raw config before Zod strips fields and before the runner normalizes steps.
+// An ignored fromCapture could produce an empty URL check that always passes.
+export function validateCaptureUsage(config: any): void {
+  const reject = (a: any) => {
+    if (a?.fromCapture !== undefined) throw new Error('fromCapture is only supported on type steps')
+  }
+  for (const a of config?.assertions ?? []) reject(a)
+  for (const flow of config?.flows ?? []) {
+    for (const a of flow?.assertions ?? []) reject(a)
+    for (const step of flow?.steps ?? []) {
+      reject(step?.assertion)
+      if (step?.action !== 'type') reject(step)
+    }
+  }
+}
+
 /**
  * Load and Zod-validate verfix.config.json.
  * Returns null if file doesn't exist.
@@ -99,6 +115,7 @@ export function loadVerfixConfig(configPath: string): VerfixConfig | null {
   if (!fs.existsSync(configPath)) return null
 
   const raw = JSON.parse(fs.readFileSync(configPath, 'utf-8'))
+  validateCaptureUsage(raw)
   const result = VerfixConfigSchema.safeParse(raw)
 
   if (!result.success) {

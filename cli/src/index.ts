@@ -1459,6 +1459,15 @@ program
 
     trackFlowCount = flows.length > 0 ? flows.length : (assertions ? assertions.length : 0);
 
+    if (getRunnerMode() === 'server' && flows.some(flow =>
+      flow.steps.some((s: any) => s.action === 'capture' || s.fromCapture !== undefined))) {
+      const message = 'capture and fromCapture require the local runner';
+      if (isJsonMode(opts)) emitJsonError({ error: 'invalid_config', message });
+      console.error(chalk.red(message));
+      await finishTelemetryAndExit(2, 'invalid_config');
+      return;
+    }
+
     // ── --fresh-state: escape hatch for stale/rotated saved sessions ─────────
     if (opts.freshState) {
       if (getRunnerMode() === 'server') {
@@ -2251,6 +2260,9 @@ function normalizeFlows(flows: any[]): any[] {
         const step = interpolateStep(rawStep, `${flowPath}.steps[${stepIdx}]`);
         return {
           action: step.action,
+          as: step.as,
+          source: step.source,
+          fromCapture: step.fromCapture,
           target: step.testId
             ? { testId: step.testId }
             : step.selector
@@ -2274,6 +2286,8 @@ function normalizeFlows(flows: any[]): any[] {
 }
 
 function validateConfigSchema(config: any, configPath: string): void {
+  const { validateCaptureUsage } = require('./config/loader');
+  validateCaptureUsage(config);
   const schemaPath = path.resolve(process.cwd(), 'verfix.config.schema.json');
   if (!fs.existsSync(schemaPath)) return;
 

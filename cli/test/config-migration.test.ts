@@ -8,7 +8,16 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { detectLegacyConfig, migrateLegacyEnv } from '../src/config/migration';
-import { loadAIConfig, saveAIConfig, parseEnvFile, updateAIConfigInFile } from '../src/config/loader';
+import { validateCaptureUsage, loadAIConfig, saveAIConfig, parseEnvFile, updateAIConfigInFile } from '../src/config/loader';
+
+const badCapture = { type: 'url_contains', fromCapture: 'ref' };
+for (const invalid of [
+  { assertions: [badCapture] },
+  { flows: [{ assertions: [badCapture] }] },
+  { flows: [{ steps: [{ action: 'assert', assertion: badCapture }] }] },
+]) {
+  assert.throws(() => validateCaptureUsage(invalid), /fromCapture/);
+}
 
 // ─── Test helpers ─────────────────────────────────────────────────────────────
 

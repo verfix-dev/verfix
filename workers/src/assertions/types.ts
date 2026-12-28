@@ -62,7 +62,10 @@ export interface AssertionResult {
 export interface FlowStep {
   action: 'click' | 'type' | 'navigate' | 'wait_for_selector' | 'press'
     | 'select_option' | 'check' | 'uncheck' | 'hover' | 'upload_file'
-    | 'wait_for_url' | 'wait_for_network_idle';
+    | 'wait_for_url' | 'wait_for_network_idle' | 'capture';
+  as?: string;
+  source?: 'text' | 'input';
+  fromCapture?: string;
   target?: {
     testId?: string;
     selector?: string;

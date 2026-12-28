@@ -107,3 +107,30 @@ behavior rather than the flow itself:
 Local mode (the default) has none — results are plain files under
 `.verfix/runs/`. The opt-in server runtime (`--server`) bundles Redis and
 PostgreSQL inside its Docker container.
+
+## Reuse a generated reference in a local strict flow
+
+When the page shows a new record ID, capture it and type it into a search
+field later in the same flow. For example, these entries belong in `steps`.
+
+```json
+[
+  { "action": "capture", "selector": "#record-id", "source": "text", "as": "record_id" },
+  { "action": "type", "selector": "#search", "fromCapture": "record_id" }
+]
+```
+
+Both steps require one visible target selected by `selector`. Wait for
+the reference to finish loading before capture. Use `text` for trimmed
+rendered text or `input` for a live text, search, number or textarea value.
+The destination gets a literal string, even if it contains macro syntax.
+Names use letters, digits and underscores and cannot start with a digit.
+Duplicate and undefined names fail the flow. Each flow and retry starts
+with an empty capture map.
+
+This prototype supports required steps in the main frame only. Use
+`fromCapture` alone on a `type` step. Assertion values and URL or selector
+interpolation are outside its scope. Capture steps omit values from action
+logs and tracker metadata. **Use synthetic, non-sensitive data only.**
+The page itself, Playwright traces, screenshots, DOM snapshots, network
+traffic and application logs may still contain the reference.
