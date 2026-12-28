@@ -359,7 +359,9 @@ async function main() {
   process.exit(0);
 }
 
-main().catch(err => {
+module.exports = { getFreePort, waitForPort, startApp };
+
+if (require.main === module) main().catch(err => {
   console.error(`✗ ${err.message}`);
   process.exit(2);
 });
