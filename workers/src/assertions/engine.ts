@@ -1,4 +1,4 @@
-import { Page } from 'playwright';
+import { Locator, Page } from 'playwright';
 import { ASSERTION_TYPES, AssertionDefinition, AssertionResult, ConsoleLine, NetworkRequest } from './types';
 import { inferFailureType, renderFixHint } from './failure-hints';
 import { appendTopFinding, Finding, isThirdPartySource, runAnalyzers } from './analyzers';
@@ -6,6 +6,18 @@ import { resolveWithHealing } from '../ai/self-healing';
 import { EventTracker } from '../artifacts/event-tracker';
 import { collectPageState, PageState } from '../artifacts/page-state';
 import { appendTopSuggestion, collectSelectorContext } from './selector-suggestions';
+
+// isVisible() is an immediate snapshot, even with a timeout. Retry only the
+// observation; never repeat the action that triggered a delayed render.
+async function waitForVisible(locator: Locator, timeout?: number): Promise<boolean> {
+  try {
+    await locator.waitFor({ state: 'visible', timeout: timeout || 5000 });
+    return true;
+  } catch (error) {
+    if (error instanceof Error && error.name === 'TimeoutError') return false;
+    throw error;
+  }
+}
 
 // Utility to time an async assertion
 async function timed(fn: () => Promise<{ passed: boolean; details?: Record<string, unknown>; error?: string }>): Promise<{ passed: boolean; duration_ms: number; details?: Record<string, unknown>; error?: string }> {
@@ -84,9 +96,9 @@ export async function runAssertions(
           // Strict mode: direct lookup, no healing
           try {
             const locator = page.locator(selector);
-            const visible = await locator.isVisible({ timeout: assertion.timeout || 5000 });
+            const visible = await waitForVisible(locator, assertion.timeout);
             if (visible) return { passed: true, details: { selector } };
-            // isVisible() is false for both "matches nothing" and "matches but
+            // Visibility times out for both "matches nothing" and "matches but
             // hidden" — distinguish them so the failure type tells the truth.
             let matches = 0;
             try { matches = await locator.count(); } catch { /* page gone — report not found */ }
@@ -114,11 +126,11 @@ export async function runAssertions(
             // Real pages repeat text; a bare locator would hit Playwright's
             // strict-mode violation on the second match. Pass if any matching
             // text is visible (optionally within the `selector` scope).
-            const visible = await base
+            const locator = base
               .getByText(text, { exact: false })
               .filter({ visible: true })
-              .first()
-              .isVisible({ timeout: assertion.timeout || 5000 });
+              .first();
+            const visible = await waitForVisible(locator, assertion.timeout);
             return { passed: visible, details };
           } catch (e: any) {
             return { passed: false, error: e.message, details };

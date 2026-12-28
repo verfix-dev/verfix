@@ -1,0 +1,17 @@
+{
+  "baseUrl": "http://127.0.0.1:3947",
+  "mode": "strict",
+  "flows": [{
+    "id": "checkout",
+    "name": "SAVE20 produces a successful $80 receipt",
+    "steps": [
+      { "action": "type", "selector": "#code", "value": "SAVE20" },
+      { "action": "click", "selector": "button" }
+    ],
+    "assertions": [
+      { "type": "text_visible", "selector": "#receipt", "value": "Paid $80", "timeout": 3000 },
+      { "type": "network_request_success", "value": "/orders" },
+      { "type": "selector_count", "selector": "#history li", "count": 1 }
+    ]
+  }]
+}

@@ -1085,7 +1085,7 @@ program
       process.exit(2);
     }
 
-    const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+    const config = readFlowConfig(configPath, opts);
     const flows = config.flows || [];
 
     if (flows.length === 0) {
@@ -1389,7 +1389,7 @@ program
     let didLoadConfig = false;
 
     if (fs.existsSync(configPath)) {
-      config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+      config = readFlowConfig(configPath, opts);
       didLoadConfig = true;
       trackHasConfig = true;
     } else if (opts.config) {
@@ -1522,6 +1522,11 @@ program
       }
       console.error(chalk.red(msg));
       await finishTelemetryAndExit(2, 'invalid_flow_mode');
+    }
+
+    // Explicit CLI strict mode must also disable per-flow assisted healing.
+    if (opts.mode === 'strict') {
+      for (const flow of flows) flow.mode = 'strict';
     }
 
     // AI key check — exploratory and assisted need different treatment.
@@ -2222,12 +2227,29 @@ function buildTimelineUrl(base: string, executionId: string): string {
   return `${trimmed}/?executionId=${encodeURIComponent(executionId)}`;
 }
 
+function readFlowConfig(configPath: string, opts: { output?: string }): any {
+  try {
+    return JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+  } catch (error) {
+    // Parser errors can quote config contents, including sensitive values.
+    const message = error instanceof SyntaxError
+      ? 'Invalid JSON in ' + configPath
+      : 'Cannot read ' + configPath;
+    const hint = 'Check file permissions and JSON syntax, then run verfix validate.';
+    if (isJsonMode(opts)) emitJsonError({ error: 'config_validation_failed', message, hint });
+    console.error(chalk.red(message), hint);
+    process.exit(2);
+  }
+}
+
 function selectFlows(flows: any[] | undefined, idOrNames?: string): any[] {
-  if (!idOrNames || !flows || flows.length === 0) return [];
-  const ids = idOrNames.split(',').map(s => s.trim()).filter(Boolean);
+  // Only an omitted --flow may fall back to all flows or a page-health check.
+  if (idOrNames === undefined) return [];
+  const ids = idOrNames.split(',').map(s => s.trim());
+  if (ids.some(id => !id)) throw new Error('--flow requires a non-empty flow id or name for each selection.');
   const selected: any[] = [];
   for (const id of ids) {
-    const found = flows.find(f => f.id === id || f.name === id);
+    const found = flows?.find(f => f.id === id || f.name === id);
     if (!found) {
       throw new Error(`Flow not found: ${id}`);
     }

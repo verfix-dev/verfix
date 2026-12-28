@@ -144,14 +144,15 @@ async function test_console_error_fix_hint_suggests_pasteable_exclude() {
 
 // ─── text_visible / selector scoping ────────────────────────────────────────
 
-// Chainable fake locator: getByText → filter({visible}) → first → isVisible,
-// resolving to whether any "visible match" exists in that scope.
+// Chainable fake locator: getByText → filter({visible}) → first → waitFor.
 function textLocator(visibleMatches: number): any {
   const l: any = {
     getByText: (_t: string, _o?: unknown) => l,
     filter: (_o?: unknown) => l,
     first: () => l,
-    isVisible: async (_o?: unknown) => visibleMatches > 0,
+    waitFor: async () => {
+      if (!visibleMatches) throw Object.assign(new Error('Not visible'), { name: 'TimeoutError' });
+    },
   };
   return l;
 }
@@ -206,9 +207,39 @@ async function test_text_visible_scoped_fails_when_absent_in_scope() {
   console.log('✓ scoped text_visible fails when the text is only visible outside the scope');
 }
 
+async function test_waits_for_visibility_with_assertion_deadlines() {
+  const waits: unknown[] = [];
+  const locator = textLocator(1);
+  locator.waitFor = async (options: unknown) => { waits.push(options); };
+  const page = { ...makeFakePage(), locator: () => locator, getByText: () => locator };
+  const results = await runAssertions(page, [
+    { type: 'selector_visible', selector: '#receipt', timeout: 1200 },
+    { type: 'text_visible', value: 'Order confirmed', timeout: 2300 },
+  ], [], [], '/tmp', 'exec');
+  assert.deepStrictEqual(waits, [
+    { state: 'visible', timeout: 1200 },
+    { state: 'visible', timeout: 2300 },
+  ]);
+  assert.ok(results.every(r => r.passed));
+}
+
+async function test_visibility_deadline_preserves_selector_diagnostics() {
+  for (const matches of [0, 1]) {
+    const page = makeFakePage();
+    page.locator = () => ({ ...textLocator(0), count: async () => matches });
+    const [result] = await runAssertions(page, [
+      { type: 'selector_visible', selector: '#receipt' },
+    ], [], [], '/tmp', 'exec');
+    assert.strictEqual(result.failure_type, matches ? 'selector_not_visible' : 'selector_not_found');
+    assert.strictEqual(result.details?.matches, matches);
+  }
+}
+
 // ─── Runner ───────────────────────────────────────────────────────────────────
 
 const tests: Array<{ name: string; fn: () => Promise<void> }> = [
+  { name: 'visibility deadlines', fn: test_waits_for_visibility_with_assertion_deadlines },
+  { name: 'visibility diagnostics', fn: test_visibility_deadline_preserves_selector_diagnostics },
   { name: 'test_default_range_rejects_409', fn: test_default_range_rejects_409 },
   { name: 'test_accept_statuses_allows_409', fn: test_accept_statuses_allows_409 },
   { name: 'test_accept_statuses_still_rejects_500', fn: test_accept_statuses_still_rejects_500 },

@@ -1,6 +1,6 @@
 # Loop-closure benchmark
 
-The product metric (see `docs/6-resources/benchmarks-methodology.md` for the
+The agent-repair metric (see `docs/6-resources/benchmarks-methodology.md` for the
 broader benchmark philosophy, and GitHub issue #66): a set of deliberately
 broken tiny apps. This harness runs a coding agent against each one, with
 **only Verfix's JSON output** as the failure signal, and records whether the

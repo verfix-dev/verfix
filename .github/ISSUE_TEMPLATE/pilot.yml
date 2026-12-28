@@ -1,0 +1,32 @@
+name: First Verfix check
+description: Get help with one UI journey or share your pilot result.
+title: "[Pilot] "
+body:
+  - type: markdown
+    attributes:
+      value: "This is public. Use synthetic examples only. Do not share private URLs, credentials, traces, logs or customer data."
+  - type: textarea
+    id: journey
+    attributes:
+      label: What should the user be able to do?
+      description: Describe one observable result and how you check it today.
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: How far did you get?
+      options:
+        - I want help writing my first check
+        - Setup blocked me
+        - Broken behavior passed
+        - Working behavior failed
+        - The check caught the bug and passed the fix
+        - I reused it on a second change
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What happened and what did you still check manually?
+      description: Optional framework, CLI version, approximate setup time, and expected vs actual result.
