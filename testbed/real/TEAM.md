@@ -1,6 +1,6 @@
 # Real-app QA team
 
-Start at the repository root with `npm run field`. Inspect the report and issue drafts under `.verfix/field/`. This command runs the checks; the roles below are assignments for a coordinator, not background jobs. Keep GitHub-ready issues **local**. Do not use an account to publish, comment, label, assign, push or contact maintainers. Keep traces, wiki data and identifying information out of drafts and commits.
+Start at the repository root with `npm run field`. Inspect the report and issue drafts under `.verfix/field/`. This command runs the checks; the roles below are assignments for a coordinator, not background jobs. The runner and queue only produce local drafts. For an explicit QA Explorer task, follow its [publication rules](../../.agents/skills/qa-explorer/SKILL.md); `--dry-run` is local only. Other roles still need explicit publication authorization. Keep traces, wiki data and identifying information out of drafts and commits.
 
 ## One iteration
 

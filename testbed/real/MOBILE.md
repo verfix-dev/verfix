@@ -5,11 +5,22 @@ Choose Codex Cloud with the connected verfix-dev/verfix repository. Select a rev
 | Send this message | Expected result |
 | --- | --- |
 | Run manager | Priorities, one eligible issue and a new QA journey |
-| Run QA explorer | A Playwright reference, Verfix flow or concrete limitation, evidence and coverage diff |
+| Run QA Explorer | Investigate and publish eligible findings and a QA draft PR; return links |
+| Run QA Explorer --dry-run | Investigate locally and preview proposed writes; no commit or remote changes |
 | Run developer on issue #95 | Reproduction, scoped change, tests and PR draft if still actionable |
 | Verify PR #94 | Independent base/head comparison and verdict, not a GitHub approval |
 
-If the picker does not list a role, ask Codex to read AGENTS.md and run the named role. If GitHub access is missing, paste the original issue and supply the revisions to compare. A new session cannot see a previous session's uncommitted work: use a shared branch, PR or merged change. To publish, explicitly ask for a PR or issue. Keep merge decisions with the maintainer.
+If the picker does not list a role, ask Codex to read AGENTS.md and run the named role. If GitHub access is missing, paste the original issue and supply the revisions to compare. A new session cannot see a previous session's uncommitted work: use a shared branch, PR or merged change. Only QA Explorer publishes by default, under its [publication rules](../../.agents/skills/qa-explorer/SKILL.md). Other roles require an explicit request. Keep merge decisions with the maintainer.
+
+## Test the two modes
+
+These are chat prompts, not npm flags. Use separate clean sessions on the same revision so the dry-run changes cannot leak into publication.
+
+1. **Preview:** “Run QA Explorer --dry-run. Test opening a seeded note via its permalink after a reload. Show the proposed branch, issue decisions and PR diff.” Expect Playwright and Verfix evidence and a local diff, but no commit, pushed branch, issue, comment or PR.
+2. **Publish:** “Run QA Explorer. Test opening a seeded note via its permalink after a reload.” Check the returned draft PR, base branch, changed files and replay commands. A healthy new journey should produce a coverage PR without a bug report. No empty PR for existing coverage. If you only want to test branch and PR access, append “Do not create or comment on issues.”
+3. **Check persistence:** In a new session on the PR branch, ask “Run manager. Find the permalink investigation and tell me what it established.” From the base branch, the manager must inspect open PRs to see pending work. Repeating an identical finding should not create another ticket, comment or PR.
+
+An unavailable integration or refused write is not success. Use the returned patch, draft text and links to resume only the missing steps. Do not paste GitHub tokens into prompts.
 
 ## Cloud environment setup
 
@@ -33,4 +44,4 @@ The first command performs a clean install, builds workers before CLI and instal
 
 Build after production changes. Use `npm test -w workers` or `npm test -w cli` for the affected package, `bash cli/test/json-purity.sh` for CLI output (needs jq), and `npm run field` plus `npm run lab` for browser gates. Optional probes are separate; `npm run field -- --all` currently includes the known deletion gap. Include explicit skipped tests in the report.
 
-For a new finding add a short item to [coverage.json](../../.agents/memory/coverage.json) under investigations: journey, revision, exact replay, independent evidence, verdict, issue link if any, and next experiment. Update the matching backlog entry; do not mark unsupported behavior verified. Keep raw run data ignored. Propose validated takeaways in [lessons.md](../../.agents/memory/lessons.md). Share the diff via the requested PR or branch so later tasks can retrieve it.
+For a new finding add a short item to [coverage.json](../../.agents/memory/coverage.json) under investigations: journey, revision, exact replay, independent evidence, verdict, issue link if any, and next experiment. Update the matching backlog entry; do not mark unsupported behavior verified. Keep raw run data ignored. Propose validated takeaways in [lessons.md](../../.agents/memory/lessons.md). Follow the selected publication mode. Only pushed changes are available from a different checkout.
