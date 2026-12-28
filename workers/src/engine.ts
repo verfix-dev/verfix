@@ -261,8 +261,8 @@ async function execute(
       };
     }
     // Attribute late responses to the flow that initiated the request.
-    let activeFlow = data.flows?.[0]?.name;
-    const requestStartTimes = new Map<any, { at: number; flow?: string }>();
+    let activeFlow = data.flows?.length ? 0 : undefined;
+    const requestStartTimes = new Map<any, { at: number; flow?: number }>();
 
     page.on('console', msg => {
       const ts = new Date().toISOString();
@@ -288,7 +288,7 @@ async function execute(
       if (networkRequests.length >= MAX_NETWORK_REQUESTS) networkRequests.shift();
       networkRequests.push({
         url: response.url(),
-        flow_name: start?.flow,
+        flow_index: start?.flow,
         method: request.method(),
         status,
         timing_ms: Math.round(timingMs),
@@ -358,7 +358,7 @@ async function execute(
       if (data.flows && data.flows.length > 0) {
         console.log('\n▶ Executing flows...');
         for (const [flowIndex, flow] of data.flows.entries()) {
-          activeFlow = flow.name;
+          activeFlow = flowIndex;
           if (flow.clearState) {
             // ponytail: clears cookies + local/session storage only — leaves
             // IndexedDB/service workers untouched. Upgrade to a fresh
@@ -402,7 +402,7 @@ async function execute(
             ranFlowAssertions = true;
             console.log(`\n🔍 Running ${flow.assertions.length} flow assertion(s)...`);
             const flowResults = await runAssertions(
-              page, flow.assertions, consoleLogs, networkRequests, artifactsDir, data.id, flow.mode || data.mode, data.task, tracker, flow.name, stateRestored, consoleExcludes
+              page, flow.assertions, consoleLogs, networkRequests, artifactsDir, data.id, flow.mode || data.mode, data.task, tracker, flow.name, stateRestored, consoleExcludes, flowIndex
             );
             assertionResults.push(...flowResults);
             flowPassed = flowResults.every(r => r.passed);

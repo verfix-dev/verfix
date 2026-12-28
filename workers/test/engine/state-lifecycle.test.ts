@@ -155,10 +155,10 @@ async function main() {
     assert(before === after, 'refreshState: false left the state file untouched');
 
     const unrelated = await run(url, dir, [
-      { name: 'denied', steps: [{ action: 'navigate', url: '/auth' }] },
+      { name: 'dash', steps: [{ action: 'navigate', url: '/auth' }] },
       { ...dashFlow, assertions: [{ type: 'url_contains', value: 'unreachable' }] },
     ]);
-    assert(unrelated.network_requests.some(r => r.status === 401 && r.flow_name === 'denied'),
+    assert(unrelated.network_requests.some(r => r.status === 401 && r.flow_index === 0),
       'the initial flow denial remains in the trace');
     assert(unrelated.assertions.some(a => a.flow_name === 'dash' && !a.passed &&
       !a.findings?.some(f => f.code === 'stale_session')), 'earlier denial cannot implicate a restored flow');
