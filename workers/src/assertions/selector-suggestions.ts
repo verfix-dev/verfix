@@ -35,6 +35,13 @@ export interface SelectorSuggestion {
 
 export interface SelectorContext {
   suggestions: SelectorSuggestion[];
+  repair_proposal?: {
+    original: string;
+    proposed: string;
+    evidence: string;
+    review_required: true;
+    replayed: false;
+  };
   /** Compact HTML around the selector's expected location, truncated. */
   dom_snippet?: string;
 }
@@ -279,6 +286,32 @@ function probeSelectorEvidence(args: {
   return { candidates, dom_snippet };
 }
 
+// A proposal is a review artifact, never an instruction to click. Limit the
+// first version to literal button labels. Reject selector syntax from the DOM.
+const BUTTON = /^role=button\[name="([\p{L}\p{N} &'-]{3,80})"\]$/u;
+async function proposeButtonRename(page: Page, original: string, label: string): Promise<SelectorContext['repair_proposal']> {
+  // Query the entire page, including hidden controls and open shadow roots.
+  // The generic suggestion probe caps candidates and deduplicates selectors,
+  // which can make duplicate buttons appear unique.
+  const matches = page.getByRole('button', { name: label, includeHidden: true });
+  const candidate = await matches.evaluateAll(nodes => {
+    if (nodes.length !== 1) return null;
+    const el = nodes[0];
+    return (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 81);
+  });
+  if (!candidate || !candidate.startsWith(label + ' ')) return;
+  const proposed = 'role=button[name="' + candidate + '"]';
+  if (!BUTTON.test(proposed)) return;
+  // Re-check the actual selector against Playwright's accessible name.
+  const target = page.locator(proposed);
+  if (!await target.isVisible() || !await target.isEnabled({ timeout: 300 })) return;
+  if (await matches.count() !== 1 || await page.locator(original).count() !== 0) return;
+  return {
+    original, proposed, review_required: true, replayed: false,
+    evidence: 'One visible, enabled button extends the original label. Verify its action before accepting.',
+  };
+}
+
 /**
  * Collect selector-failure evidence from the live page and rank it. Bounded
  * and best-effort: returns null (never throws) when the page is gone or the
@@ -286,9 +319,11 @@ function probeSelectorEvidence(args: {
  * Returns null too when there is nothing worth saying (no suggestions AND no
  * snippet), so callers can attach the result unconditionally.
  */
-export async function collectSelectorContext(page: Page, failedSelector: string): Promise<SelectorContext | null> {
+export async function collectSelectorContext(page: Page, failedSelector: string, allowRepair = false): Promise<SelectorContext | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
+    const label = allowRepair && BUTTON.exec(failedSelector)?.[1];
+    const repair = label ? proposeButtonRename(page, failedSelector, label).catch(() => undefined) : undefined;
     const probing = page.evaluate(probeSelectorEvidence, {
       failedSelector,
       maxCandidates: MAX_CANDIDATES,
@@ -296,14 +331,16 @@ export async function collectSelectorContext(page: Page, failedSelector: string)
     });
     probing.catch(() => {}); // losing the race must not surface as unhandled
     const probe = await Promise.race([
-      probing,
+      Promise.all([probing, repair]),
       new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), PROBE_TIMEOUT_MS); }),
     ]);
     if (!probe) return null;
 
-    const suggestions = rankCandidates(failedSelector, probe.candidates);
-    if (suggestions.length === 0 && !probe.dom_snippet) return null;
-    return { suggestions, dom_snippet: probe.dom_snippet };
+    const [{ candidates, dom_snippet }, repair_proposal] = probe;
+    // A fuzzy suggestion would bypass the ambiguity check on these labels.
+    const suggestions = label ? [] : rankCandidates(failedSelector, candidates);
+    if (suggestions.length === 0 && !dom_snippet && !repair_proposal) return null;
+    return { suggestions, dom_snippet, ...(repair_proposal && { repair_proposal }) };
   } catch (e: any) {
     console.warn(`Could not collect selector suggestions: ${e?.message || e}`);
     return null;

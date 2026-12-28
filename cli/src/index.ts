@@ -2337,7 +2337,7 @@ function slimPageState(ps: any): FailurePageState | undefined {
   return slim;
 }
 
-function buildFailures(result: any): Array<{ type: string; flow?: string; assertion?: string; selector?: string; source_url?: string; detail?: string; fix_hint?: string; findings?: FailureFinding[]; page_state?: FailurePageState; suggested_selectors?: FailureSuggestion[]; dom_snippet?: string }> {
+function buildFailures(result: any): Array<{ type: string; flow?: string; assertion?: string; selector?: string; source_url?: string; detail?: string; fix_hint?: string; findings?: FailureFinding[]; page_state?: FailurePageState; suggested_selectors?: FailureSuggestion[]; repair_proposal?: Record<string, unknown>; dom_snippet?: string }> {
   const failures = (result.assertions || [])
     .filter((a: any) => !a.passed)
     .map((a: any) => ({
@@ -2360,6 +2360,7 @@ function buildFailures(result: any): Array<{ type: string; flow?: string; assert
       // failure-time DOM + a snippet around the expected location, computed
       // deterministically by the engine. Additive contract fields.
       suggested_selectors: a.details?.suggested_selectors,
+      repair_proposal: a.details?.repair_proposal,
       dom_snippet: a.details?.dom_snippet,
     }));
 
@@ -2384,6 +2385,7 @@ function buildFailures(result: any): Array<{ type: string; flow?: string; assert
       suggested_selectors: result.selector_context?.suggestions?.length
         ? result.selector_context.suggestions
         : undefined,
+      repair_proposal: result.selector_context?.repair_proposal,
       dom_snippet: result.selector_context?.dom_snippet,
     });
   }
