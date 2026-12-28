@@ -303,7 +303,7 @@ verfix run --output json                   # all flows
 | `selector_visible` | CSS selector is visible in the DOM |
 | `input_value` | Live value of one input, textarea or select equals the expected string |
 | `attribute_equals` | One element has the named attribute with the expected string value |
-| `text_visible` | Text string appears on the page |
+| `text_visible` | A visible match for literal `value` or regex `pattern`, optionally scoped by `selector` |
 | `url_contains` | URL includes a substring |
 | `no_console_errors` | No `console.error()` calls detected |
 | `network_request_success` | A network request returned 2xx |

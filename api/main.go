@@ -25,6 +25,7 @@ type AssertionDef struct {
 	Selector       string   `json:"selector,omitempty"`
 	Value          *string  `json:"value,omitempty"`
 	Attribute      string   `json:"attribute,omitempty"`
+	Pattern        *string  `json:"pattern,omitempty"`
 	Timeout        int      `json:"timeout,omitempty"`
 	AcceptStatuses []int    `json:"acceptStatuses,omitempty"`
 	Exclude        []string `json:"exclude,omitempty"`

@@ -30,7 +30,7 @@
     "test:formats": "ts-node test/ai/adapters/message-format.test.ts",
     "test:smoke": "ts-node scripts/test-ai-provider.ts",
     "test:assertions": "ts-node test/assertions/engine-flow-tagging.test.ts",
-    "test:assertion-options": "ts-node test/assertions/assertion-options.test.ts && ts-node test/assertions/field.test.ts",
+    "test:assertion-options": "ts-node test/assertions/assertion-options.test.ts && ts-node test/assertions/field.test.ts && ts-node test/assertions/text-pattern.test.ts",
     "test:selector-count": "ts-node test/assertions/selector-count.test.ts",
     "test:optional-steps": "ts-node test/browser/optional-steps.test.ts",
     "test:press-step": "ts-node test/browser/press-step.test.ts",
