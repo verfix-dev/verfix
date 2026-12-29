@@ -43,6 +43,7 @@ export const FlowAssertionSchema = z.object({
   value: z.string().optional(),
   timeout: z.number().optional(),
   // network_request_success: replaces the default 200-399 pass range when set.
+  attribute: z.string().trim().min(1).optional(),
   acceptStatuses: z.array(z.number().int()).min(1).optional(),
   // no_console_errors: regex patterns; matching errors are ignored.
   exclude: z.array(z.string()).optional().refine(
@@ -51,6 +52,9 @@ export const FlowAssertionSchema = z.object({
     }),
     { message: 'exclude must contain valid regex patterns' },
   ),
+}).refine(a => !['input_value', 'attribute_equals'].includes(a.type) ||
+  (!!a.selector?.trim() && a.value !== undefined && (a.type !== 'attribute_equals' || !!a.attribute)), {
+  message: 'Field checks require selector, value and (for attribute_equals) attribute',
 })
 
 export const FlowSchema = z.object({

@@ -8,12 +8,14 @@ export type AssertionType =
   | 'network_request_success'
   | 'title_contains'
   | 'exploration_result'
+  | 'input_value'
+  | 'attribute_equals'
   | 'selector_count';
 
 export const ASSERTION_TYPES: AssertionType[] = [
   'page_loaded', 'selector_visible', 'text_visible', 'url_contains',
   'no_console_errors', 'network_request_success', 'title_contains', 'exploration_result',
-  'selector_count',
+  'selector_count', 'input_value', 'attribute_equals',
 ];
 
 export type FailureType =
@@ -31,6 +33,7 @@ export interface AssertionDefinition {
   selector?: string;      // for selector_visible; on text_visible, scopes the text search to matches inside this selector; also selector_count
   value?: string;         // for text_visible, url_contains, title_contains, network_request_success
   timeout?: number;
+  attribute?: string;       // attribute_equals: attribute name
   acceptStatuses?: number[]; // network_request_success: replaces the default 200-399 range when set
   exclude?: string[];        // no_console_errors: regex patterns to ignore
   count?: number;            // selector_count: exact number of elements the selector must match

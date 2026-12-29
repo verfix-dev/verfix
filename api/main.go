@@ -23,7 +23,8 @@ var store Store
 type AssertionDef struct {
 	Type           string   `json:"type"`
 	Selector       string   `json:"selector,omitempty"`
-	Value          string   `json:"value,omitempty"`
+	Value          *string  `json:"value,omitempty"`
+	Attribute      string   `json:"attribute,omitempty"`
 	Timeout        int      `json:"timeout,omitempty"`
 	AcceptStatuses []int    `json:"acceptStatuses,omitempty"`
 	Exclude        []string `json:"exclude,omitempty"`
@@ -139,7 +140,7 @@ func handleVerify(c *fiber.Ctx) error {
 	if len(req.Assertions) == 0 && !hasFlowAssertions(req.Flows) {
 		req.Assertions = []AssertionDef{{Type: "page_loaded"}, {Type: "no_console_errors"}}
 		for _, b := range req.ExpectedBehavior {
-			req.Assertions = append(req.Assertions, AssertionDef{Type: "text_visible", Value: b})
+			req.Assertions = append(req.Assertions, AssertionDef{Type: "text_visible", Value: &b})
 		}
 	}
 

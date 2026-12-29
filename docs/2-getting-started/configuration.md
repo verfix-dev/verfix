@@ -107,3 +107,16 @@ behavior rather than the flow itself:
 Local mode (the default) has none — results are plain files under
 `.verfix/runs/`. The opt-in server runtime (`--server`) bundles Redis and
 PostgreSQL inside its Docker container.
+
+### Verify saved form data
+
+Use `input_value` after reopening a draft. It checks the live value even if the original HTML still has an older `value` attribute. Use `attribute_equals` to check a declared constraint. Both retry until exactly one target matches the expected string or the timeout expires (default 5000 ms). A missing attribute fails even when the expected string is empty.
+
+```json
+[
+  { "type": "attribute_equals", "selector": "#reason", "attribute": "maxlength", "value": "3" },
+  { "type": "input_value", "selector": "#reason", "value": "abc" }
+]
+```
+
+For a boundary test, enter `abcd` into that field and check both assertions before saving. Repeat the live-value check upon reopening. Use synthetic data. Assertion details omit compared strings, but browser artifacts and typed steps may contain sensitive data.

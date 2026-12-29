@@ -305,6 +305,8 @@ verfix run --output json                   # all flows
 |------|-------------|
 | `page_loaded` | Page finished loading |
 | `selector_visible` | CSS selector is visible in the DOM |
+| `input_value` | Live value of one input, textarea or select equals the expected string |
+| `attribute_equals` | One element has the named attribute with the expected string value |
 | `text_visible` | Text string appears on the page |
 | `url_contains` | URL includes a substring |
 | `no_console_errors` | No `console.error()` calls detected |
