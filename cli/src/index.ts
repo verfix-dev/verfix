@@ -1572,7 +1572,6 @@ program
       console.log('');
       console.log(chalk.bold.cyan('  ⚡ AI Verification Runtime'));
       console.log(chalk.gray('  ─────────────────────────────'));
-      console.log(`  ${chalk.gray('Task:')}    ${payload.task}`);
       console.log(`  ${chalk.gray('URL:')}     ${payload.url}`);
       console.log(`  ${chalk.gray('Mode:')}    ${payload.mode}`);
       console.log(`  ${chalk.gray('Runner:')}  ${runnerMode}`);

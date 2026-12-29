@@ -89,7 +89,7 @@ async function adapterLoop() {
       if (result) {
         const [, jobDataStr] = result;
         const jobData: JobPayload = JSON.parse(jobDataStr);
-        console.log(`\n📥 Received: ${jobData.id} — "${jobData.task}"`);
+        console.log(`\n📥 Received: ${jobData.id}`);
         await verifyQueue.add('verify', jobData, {
           attempts: jobData.retries ?? 2,
           backoff: { type: 'exponential', delay: 1500 },
