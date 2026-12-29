@@ -135,24 +135,14 @@ chore(<scope>): description
 
 ### Docker Networking
 
-Verfix has two browser execution modes:
+Local runs use Playwright in the CLI process and reach localhost directly.
+Server runs use the full Docker image on every platform. Linux uses host
+networking by default. Docker Desktop on macOS and Windows uses bridge
+networking, so container requests to the host use `host.docker.internal`.
 
-- **Host (macOS/Windows):** Workers run natively on the host. The slim Docker
-  image (API + Redis + SQLite) runs in Docker; workers connect to Redis via a
-  mapped port and access `localhost` directly. No URL rewriting needed.
-- **Container (Linux):** Workers and Playwright run inside Docker with
-  `--network=host`, sharing the host network stack. URLs are not rewritten.
-
-* **Linux:** Uses host networking (`--network=host`), meaning localhost inside the container points to localhost on the host.
-* **Mac / Windows (host mode):** Workers run on the host machine. Slim server in Docker has `SKIP_WORKERS=1`. No `host.docker.internal` rewriting needed for host workers.
-* **Mac / Windows (container mode):** Uses bridge networking. Target URLs pointing to `localhost` must be translated to `host.docker.internal`.
-* **Code References:** If editing files that deal with port/URL translation, be extremely careful. Refer to the networking logic inside:
-  - `cli/src/docker.ts` (container networking modes)
-  - `cli/src/index.ts` (`resolveJobUrl`)
-  - `cli/src/worker-runner.ts` (local worker lifecycle)
-  - `cli/src/constants.ts` (browser mode, image selection)
-  - `scripts/server-start.sh` & `scripts/server-start-slim.sh`
-  - `Dockerfile.server` & `Dockerfile.server-slim`
+Read the [networking guide](../docs/4-guides/docker-networking.md) before
+changing `cli/src/docker.ts`, `cli/src/index.ts` (`resolveJobUrl`),
+`scripts/server-start.sh` or `Dockerfile.server`.
 
 ### Failure Taxonomy
 All assertion failures must be classified into one of these strict, stable string formats. Do not introduce new string categories without opening a GitHub Discussion:
