@@ -175,7 +175,6 @@ async function execute(
   }
 
   console.log(`\n🚀 Processing: ${data.id}`);
-  console.log(`   Task:   "${data.task}"`);
   console.log(`   URL:    ${data.url}`);
   console.log(`   Mode:   ${data.mode || 'strict'}`);
   console.log(`   Checks: ${(data.assertions || []).length} assertions`);

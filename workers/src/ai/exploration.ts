@@ -36,6 +36,12 @@ export async function runExploration(
   const start = Date.now();
   const log: string[] = [];
   const actionHistory: ActionHistory[] = [];
+  // Later model responses can repeat earlier inputs in their explanations.
+  const typedValues = new Set<string>();
+  function redact(text: string): string {
+    for (const value of typedValues) text = text.split(value).join('[redacted]');
+    return text;
+  }
 
   if (!isAIEnabled()) {
     return {
@@ -46,10 +52,10 @@ export async function runExploration(
     };
   }
 
-  log.push(`Started exploratory mode for task: "${task}"`);
+  log.push('Started exploratory mode');
 
   const dialogHandler = async (dialog: Dialog) => {
-    log.push(`[System] Auto-dismissed dialog: "${dialog.message()}"`);
+    log.push('[System] Auto-dismissed dialog');
     await dialog.dismiss();
   };
   page.on('dialog', dialogHandler);
@@ -70,7 +76,7 @@ export async function runExploration(
         actionHistory[actionHistory.length - 1].dom_changed = stateChanged;
       }
 
-      const prompt = buildExplorationPrompt(task, pageTitle, currentUrl, actionHistory, domSnippet);
+      const prompt = buildExplorationPrompt(redact(task), redact(pageTitle), redact(currentUrl), actionHistory, redact(domSnippet));
       const response = await chatCompletion([
         { role: 'system', content: 'You are an autonomous browser agent. Output only valid JSON.' },
         { role: 'user', content: prompt }
@@ -79,34 +85,42 @@ export async function runExploration(
       if (!response) throw new Error('AI failed to respond or is disabled.');
 
       const parsed: AIResponse = JSON.parse(response);
-      log.push(`Thought: ${parsed.thought}`);
+      if (parsed.action === 'type' && parsed.value) typedValues.add(parsed.value);
+      const diagnostic = {
+        ...parsed,
+        thought: redact(parsed.thought || ''),
+        targetSelector: parsed.targetSelector && redact(parsed.targetSelector),
+        value: parsed.action === 'type' ? '[redacted]' : parsed.value && redact(parsed.value),
+      };
+      log.push(`Thought: ${diagnostic.thought}`);
       
       if (parsed.action === 'done' || parsed.action === 'fail') {
         return await handleCompletion(page, parsed, stepCount, log, start, dialogHandler, tracker);
       }
 
-      logAction(parsed, log);
+      logAction(diagnostic, log);
 
-      const { success: stepSuccess, error: stepError } = await performAction(page, parsed);
+      const { success: stepSuccess, error } = await performAction(page, { ...parsed, thought: diagnostic.thought });
+      const stepError = redact(error);
 
       actionHistory.push({
         step: stepCount,
-        thought: parsed.thought,
+        thought: diagnostic.thought,
         action: parsed.action,
-        target: parsed.targetSelector,
-        value: parsed.value,
+        target: diagnostic.targetSelector,
+        value: diagnostic.value,
         result: stepSuccess ? 'success' : 'error',
         error_msg: stepError || undefined,
         dom_changed: false
       });
 
-      await handleStepResult(page, parsed, stepCount, stepSuccess, stepError, log, tracker);
+      await handleStepResult(page, diagnostic, stepCount, stepSuccess, stepError, log, tracker);
 
       previousDomHash = currentDomHash;
       previousUrl = currentUrl;
 
     } catch (e: any) {
-      const msg = e.message;
+      const msg = redact(e.message || 'Exploration failed');
       log.push(`Error during step execution: ${msg}`);
       console.warn(`    ⚠ Exploratory step error: ${msg}`);
       actionHistory.push({
@@ -223,7 +237,7 @@ async function performAction(page: Page, parsed: AIResponse): Promise<{ success:
         await waitForStableDOM(page, DOM_SETTLE_MS, ACTION_TIMEOUT);
         stepSuccess = true;
       } catch (err: any) {
-        stepError = `Type failed: ${err.message}`;
+        stepError = err?.name === 'TimeoutError' ? 'Type timed out' : 'Type failed';
       }
     }
   } else if (parsed.action === 'press' && parsed.value) {
