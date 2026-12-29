@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- Removed the unused slim server launcher left over from hybrid mode. Use `Dockerfile.server` for container deployments.
+- Stopped tracking generated CLI port settings in `cli/.verfix/runtime.json`. The CLI still defaults to dashboard port 3610 and API port 3611. Preserve any local overrides before updating.
+
 ### Added
 - CLI 0.5.0 candidate adds [offline Playwright report analysis](docs/4-guides/analyze-playwright.md). Run `verfix analyze report.json` to inspect failed attempts and flaky retries. The CLI package includes an optional Claude Code skill. Keep Playwright's original exit status in CI.
 

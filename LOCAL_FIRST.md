@@ -246,4 +246,4 @@ VERFIX_RUNNER=server verfix run --output json
    `0.3.3` (`verfix validate`, flow `skip`, exploratory/assisted mode
    fail-fast + AI-key handling — see CHANGELOG).
 3. Re-verify the server Docker image builds (`docker build -f
-   Dockerfile.server-slim .`) since the workers package layout changed.
+   Dockerfile.server .`) since the workers package layout changed.

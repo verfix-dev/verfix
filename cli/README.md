@@ -461,7 +461,7 @@ foundation of the future hosted CI product.
 - 📖 **Documentation**: [verfix.dev/docs](https://verfix.dev/docs)
 - 🐙 **GitHub**: [github.com/verfix-dev/verfix](https://github.com/verfix-dev/verfix)
 - 🐛 **Issues**: [github.com/verfix-dev/verfix/issues](https://github.com/verfix-dev/verfix/issues)
-- 📦 **Docker Images**: [verfix-server](https://github.com/verfix-dev/verfix/pkgs/container/verfix-server) · [verfix-server-slim](https://github.com/verfix-dev/verfix/pkgs/container/verfix-server-slim)
+- 📦 **Docker Image**: [verfix-server](https://github.com/verfix-dev/verfix/pkgs/container/verfix-server)
 
 ---
 

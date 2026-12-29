@@ -1,5 +1,7 @@
 # Verfix — Architecture Review & Roadmap
 
+> **Historical proposal.** See the [current architecture](docs/1-introduction/architecture.md) for supported execution modes.
+
 > Principal-level review of onboarding friction, dependency weight, and cross-OS
 > support. Written 2026-07-01.
 >
@@ -37,8 +39,8 @@ What a new user on **macOS/Windows** (default `host`/hybrid mode) must satisfy b
 2. **Docker Desktop installed *and running*** — hard failure otherwise. `verfix init` throws at [cli/src/init-wizard.ts:348](cli/src/init-wizard.ts#L348); `verfix doctor` counts it as a failure at [cli/src/index.ts:441](cli/src/index.ts#L441). ❌ **No non-Docker path exists on any OS.**
 3. **AI API key** — prompted as Step 2/4 of the wizard ([init-wizard.ts:355](cli/src/init-wizard.ts#L355)), *before* the user sees any value — even though **strict mode (the CI-recommended mode) uses no AI at all**.
 4. **Docker image pull** — slim ~500MB, full ~2GB. ~2 min on first run.
-5. **~400MB Chromium download** on the host via `npx playwright install chromium` ([worker-runner.ts:167](cli/src/worker-runner.ts#L167)).
-6. **A second `npm ci` on the host** to rebuild worker `node_modules` after `docker cp`-ing compiled JS out of the image ([worker-runner.ts:135](cli/src/worker-runner.ts#L135)) — ~150MB.
+5. **~400MB Chromium download** on the host via `npx playwright install chromium` (`worker-runner.ts:167`).
+6. **A second `npm ci` on the host** to rebuild worker `node_modules` after `docker cp`-ing compiled JS out of the image (`worker-runner.ts:135`) — ~150MB.
 
 **Net first-run cost on Mac/Windows:** ~500MB image pull **plus** ~550MB host-side download (~1GB total), four independent failure points (Docker daemon, image registry, npm registry, Playwright CDN), and an API key the user may not need — all before flow #1.
 
@@ -74,7 +76,7 @@ CLI → HTTP POST /api/v1/verify   (Go API, api/main.go:120)
 There are **two queue layers** (a raw Redis list *and* BullMQ) between a single producer and a single consumer. This is correct architecture for a multi-tenant CI service; it is pure overhead for a local one-shot CLI.
 
 ### 3.2 Hybrid mode is a workaround for putting the browser in Docker
-The entire host/container split — worker file extraction ([worker-runner.ts](cli/src/worker-runner.ts)), `localhost` → `host.docker.internal` URL rewriting, Redis port-6379 detection/mapping ([docker.ts:224-271](cli/src/docker.ts#L224)), artifact bind-mounts, PID tracking — exists **only because the browser was placed inside Docker**. Hybrid mode already runs the browser natively on the host; it just still requires the container for the API/Redis/DB it doesn't actually need for the verify loop.
+The entire host/container split — worker file extraction (`worker-runner.ts`), `localhost` → `host.docker.internal` URL rewriting, Redis port-6379 detection/mapping ([docker.ts:224-271](cli/src/docker.ts#L224)), artifact bind-mounts, PID tracking — exists **only because the browser was placed inside Docker**. Hybrid mode already runs the browser natively on the host; it just still requires the container for the API/Redis/DB it doesn't actually need for the verify loop.
 
 ### 3.3 Two images, two DBs, two network modes
 `getBrowserMode()` ([constants.ts:48](cli/src/constants.ts#L48)) branches into: slim image (SQLite) vs full image (Postgres + Chromium), `--network=host` (Linux) vs bridge (Mac/Win). Double the CI, double the bug surface. The Postgres path (`initdb` at build, `/var/lib/postgresql/15/main` volume) is heavyweight for a single-user embedded tool.
@@ -106,7 +108,7 @@ Do these regardless of the bigger refactor; they help immediately.
 The strategic centerpiece. Lets the local CLI run with just Node + Chromium.
 
 - [ ] **P1.1 — Add a `local` execution mode** where `verfix run` drives Playwright **directly** (in-process, or one spawned worker child) with **no API, no Redis, no container**. Persist results to a local SQLite file or plain JSON under `.verfix/`.
-- [ ] **P1.2 — Ship Playwright as a first-class CLI dependency** so `npx playwright install chromium` is a normal, cached step — deleting the `docker cp` + host `npm ci` extraction dance (~150 lines of the most fragile, network-dependent code, [worker-runner.ts](cli/src/worker-runner.ts)).
+- [ ] **P1.2 — Ship Playwright as a first-class CLI dependency** so `npx playwright install chromium` is a normal, cached step — deleting the `docker cp` + host `npm ci` extraction dance (~150 lines of the most fragile, network-dependent code, `worker-runner.ts`).
 - [ ] **P1.3 — Extract the flow-execution engine into a shared library** (`workers/src/browser/*`, assertions) callable both (a) in-process by the local CLI and (b) by the BullMQ worker in the server. One engine, two entry points — this is what lets the server product reuse the work without forcing it on local.
 - [ ] **P1.4 — Make Docker/server mode explicitly opt-in** (`--server` / `VERFIX_MODE=server`) for users who want the dashboard/timeline UI or are prototyping the CI product. Local mode becomes the default.
 

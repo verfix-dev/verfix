@@ -1,5 +1,7 @@
 # Verfix — Target Architecture (Local no-Docker + Future Server)
 
+> **Historical proposal.** See the [current architecture](docs/1-introduction/architecture.md) for supported execution modes.
+
 > Companion to [ARCHITECTURE_REVIEW.md](./ARCHITECTURE_REVIEW.md). Diagrams for the
 > two target surfaces and the roadmap/decisions you should know before building.
 > Written 2026-07-01.
@@ -190,7 +192,7 @@ none of it is used by the pure verification function.
 - **Where the engine lives.** Publish `@verfix/engine` as its own package (or a
   clearly-bounded internal module) so the CLI can `import` it without the current
   `docker cp` extraction. This deletes the most fragile ~150 lines in the repo
-  ([cli/src/worker-runner.ts](cli/src/worker-runner.ts)).
+  (`cli/src/worker-runner.ts`).
 - **Local result store.** Plain JSON files under `.verfix/runs/` are enough to
   start. Only add local SQLite if you want `verfix history`/querying. Don't couple
   local to a DB engine.
