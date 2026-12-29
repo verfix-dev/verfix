@@ -24,6 +24,12 @@ module.exports = {
     steps: [edit('EditMemo'), body('Revised budget'), save],
     assertions: [text(article('EditMemo'), 'Revised budget')],
   },
+  "discard-edit": {
+    title: "DiscardMemo", seed, after: seed, probe: true,
+    steps: [edit("DiscardMemo"), body("Unsaved change"), click('[title="Discard changes to this tiddler"]')],
+    assertions: [text(article("DiscardMemo"), seed),
+      { type: "selector_count", selector: ".tc-tiddler-edit-frame", count: 0 }],
+  },
   tag: {
     title: 'TagMemo', seed, after: seed, tag: 'review',
     steps: [edit('TagMemo'), fill('input[placeholder="tag name"]', 'review'),

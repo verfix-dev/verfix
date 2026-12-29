@@ -3,21 +3,51 @@
   "version": "5.4.1",
   "baseline": "0e451aa",
   "observed": [
-    "home", "create", "edit", "tag", "search", "ambiguous-search",
-    "body-search", "no-results", "wrong-body", "missing-flow", "invalid-json"
+    "home",
+    "create",
+    "edit",
+    "tag",
+    "search",
+    "ambiguous-search",
+    "body-search",
+    "no-results",
+    "wrong-body",
+    "missing-flow",
+    "invalid-json"
   ],
   "blocked": [
-    { "case": "delete-confirm", "issue": 95, "reason": "Native confirmation dismissed; saved note remained." }
+    {
+      "case": "delete-confirm",
+      "issue": 95,
+      "reason": "Native confirmation dismissed; saved note remained."
+    },
+    {
+      "case": "discard-edit",
+      "issue": 95,
+      "reason": "Discard confirmation dismissed; editor remains open despite unchanged saved body."
+    }
   ],
   "community": [
-    { "case": "search-clear", "issue": 96 }
+    {
+      "case": "search-clear",
+      "issue": 96
+    }
   ],
   "unexplored": [
-    "Cancel an edited note and verify unchanged saved body",
     "Rename a note to an existing title without overwriting either record",
     "Compare stale and current edits in two browser contexts",
     "Verify disk persistence after server restart",
     "Import and export synthetic notes"
   ],
-  "investigations": []
+  "investigations": [
+    {
+      "journey": "discard-edit",
+      "revision": "f15d242 + local probe",
+      "replay": "node testbed/real/run.js discard-edit edit",
+      "evidence": "Playwright accepted the discard confirmation, saw the original body after reload and confirmed server readback. Strict replay left one editor open twice; saving succeeded.",
+      "verdict": "blocked",
+      "issue": 95,
+      "next": "Repeat after scoped native confirmation support, including dismissal as a negative control."
+    }
+  ]
 }
