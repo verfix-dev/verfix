@@ -139,3 +139,35 @@ passes or iterations run out.
 6. Verify: `node benchmark/run.js --agent oracle --case <new-id>` closes in 2
    iterations, and `node benchmark/run.js --agent null --case <new-id>`
    doesn't close.
+
+## Paired Playwright Test and Verfix baseline (#117)
+
+From the checkout root, use the lockfile and its matching browser.
+
+```sh
+npm ci
+npx playwright install chromium
+npm run build -w workers
+npm run build -w cli
+node --test benchmark/paired/run.test.js
+node benchmark/paired/run.js 2 > paired.json
+```
+
+An even repeat count balances runner order. Each round launches both CLIs
+in fresh processes against the same loopback checkout fixture. The fixed
+version must pass. The broken version must fail specifically on HTTP 500
+for the order endpoint. Both checks use the same button and accept 200–399
+for the fixture's single order response. A missing response, browser crash
+or unrelated error cannot earn detection credit. Exit 1 indicates a missed
+expectation (including subprocess errors), exit 2 a harness failure.
+
+The JSON records raw trials, versions and grouped wall times in milliseconds
+including CLI startup, browser work, reporting and shutdown. Each trial has
+a 90-second cap. Failures and timeouts stay in the sample. Keep this output
+outside `benchmark/results`, which contains loop-closure reports only.
+
+This first comparison measures the two default runner paths on one small
+fixture. Verfix also captures artifacts. Times do not isolate browser speed
+or measure human effort, diagnosis accuracy, AI repairs or authoring costs.
+No agent or imported-report arm participates yet. Record the checkout SHA,
+machine and browser alongside results before comparing across runs.
