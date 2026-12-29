@@ -102,6 +102,17 @@ behavior rather than the flow itself:
 | `AI_TIME_BUDGET_MS` | 20000 | Per-run budget for AI self-healing calls; once spent, the breaker opens and further calls fail fast. Raise it if your flows lean on AI healing across multiple steps. |
 | `TEARDOWN_GRACE_MS` | 35000 | Extra time given to a timed-out attempt to tear down before the run is force-rejected. Raise it if you use a slower AI provider whose in-flight calls take longer to unwind. |
 
+## Diagnosing restored sessions
+
+After a failed selector, URL or timeout check with restored state, a
+`stale_session` finding suggests inspecting an HTTP 401 or 403 on an
+authentication route such as `/api/session`. The analyzer ignores matches in
+hostnames or query strings and skips requests classified as third-party.
+A later 2xx for the same method, origin and path suppresses that hint even
+if the query changed. This heuristic can miss external identity providers
+and custom routes. Inspect `verfix show --network` for the full sequence.
+These hints never change the original verdict.
+
 ## External Dependencies
 
 Local mode (the default) has none — results are plain files under

@@ -34,6 +34,7 @@ export async function runAssertions(
   flowName?: string,
   stateRestored?: boolean,
   consoleExcludePatterns?: string[],
+  flowIndex?: number,
 ): Promise<AssertionResult[]> {
   const results: AssertionResult[] = [];
   // Failure-time page facts (#55): collected lazily on the first failed
@@ -287,7 +288,8 @@ export async function runAssertions(
         page_state: pageState ?? undefined,
         console_exclude_patterns: consoleExcludePatterns,
         console_logs: consoleLogs,
-        network_requests: networkRequests,
+        // A denial before this flow restored its session is unrelated.
+        network_requests: flowIndex !== undefined ? networkRequests.filter(r => r.flow_index === flowIndex) : networkRequests,
       });
       if (found.length > 0) {
         findings = found;

@@ -260,7 +260,9 @@ async function execute(
         try { await ctx.close(); } catch { /* already closed */ }
       };
     }
-    const requestStartTimes = new Map<any, number>();
+    // Attribute late responses to the flow that initiated the request.
+    let activeFlow = data.flows?.length ? 0 : undefined;
+    const requestStartTimes = new Map<any, { at: number; flow?: number }>();
 
     page.on('console', msg => {
       const ts = new Date().toISOString();
@@ -275,17 +277,18 @@ async function execute(
       });
     });
     page.on('request', request => {
-      requestStartTimes.set(request, Date.now());
+      requestStartTimes.set(request, { at: Date.now(), flow: activeFlow });
     });
     page.on('response', response => {
       const status = response.status();
       const request = response.request();
       const start = requestStartTimes.get(request);
-      const timingMs = start ? Math.max(0, Date.now() - start) : 0;
+      const timingMs = start ? Math.max(0, Date.now() - start.at) : 0;
       requestStartTimes.delete(request);
       if (networkRequests.length >= MAX_NETWORK_REQUESTS) networkRequests.shift();
       networkRequests.push({
         url: response.url(),
+        flow_index: start?.flow,
         method: request.method(),
         status,
         timing_ms: Math.round(timingMs),
@@ -355,6 +358,7 @@ async function execute(
       if (data.flows && data.flows.length > 0) {
         console.log('\n▶ Executing flows...');
         for (const [flowIndex, flow] of data.flows.entries()) {
+          activeFlow = flowIndex;
           if (flow.clearState) {
             // ponytail: clears cookies + local/session storage only — leaves
             // IndexedDB/service workers untouched. Upgrade to a fresh
@@ -398,7 +402,7 @@ async function execute(
             ranFlowAssertions = true;
             console.log(`\n🔍 Running ${flow.assertions.length} flow assertion(s)...`);
             const flowResults = await runAssertions(
-              page, flow.assertions, consoleLogs, networkRequests, artifactsDir, data.id, flow.mode || data.mode, data.task, tracker, flow.name, stateRestored, consoleExcludes
+              page, flow.assertions, consoleLogs, networkRequests, artifactsDir, data.id, flow.mode || data.mode, data.task, tracker, flow.name, stateRestored, consoleExcludes, flowIndex
             );
             assertionResults.push(...flowResults);
             flowPassed = flowResults.every(r => r.passed);

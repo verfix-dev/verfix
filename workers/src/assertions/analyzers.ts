@@ -97,16 +97,34 @@ const STALE_STATE_FAILURE_TYPES: ReadonlySet<FailureType> = new Set([
   'timeout',
 ]);
 
-const AUTH_URL_REGEX = /(auth|token|refresh|session|login|oauth|signin)/i;
+// Match route segments, never an auth-looking hostname, query or substring
+// such as /authors. A later successful retry weakens the hypothesis enough
+// to abstain. Compare method + origin + path because tokens may rotate.
+const AUTH_PATH = /\/(?:auth|token|refresh(?:[-_]?token)?|session|log[-_]?in|oauth2?|sign[-_]?in)(?:\/|$)/i;
 
-// Drops the query string — tokens live there, and findings end up in logs.
-function truncateToPath(url: string): string {
-  try {
-    const parsed = new URL(url);
-    return `${parsed.origin}${parsed.pathname}`;
-  } catch {
-    return url.split('?')[0];
+function rejectedSessionRequest(bundle: EvidenceBundle) {
+  const recovered = new Set<string>();
+  for (let i = bundle.network_requests.length - 1; i >= 0; i--) {
+    const request = bundle.network_requests[i];
+    const { status, method } = request;
+    if (status !== 401 && status !== 403 && (status < 200 || status >= 300)) continue;
+    let url: URL;
+    try {
+      url = new URL(request.url);
+    } catch {
+      continue;
+    }
+    if (!['https:', 'http:'].includes(url.protocol) || !AUTH_PATH.test(url.pathname)) continue;
+    if (isThirdPartySource(bundle.page_url, request.url)) continue;
+    const path = url.origin + url.pathname;
+    const key = method + ' ' + path;
+    if (status === 401 || status === 403) {
+      if (!recovered.has(key)) return { status, method, url: path };
+    } else {
+      recovered.add(key);
+    }
   }
+  return null;
 }
 
 // When a restored useState session has been invalidated server-side (single-use
@@ -118,16 +136,14 @@ const staleSessionAnalyzer: Analyzer = {
   analyze(bundle) {
     if (!bundle.state_restored || !STALE_STATE_FAILURE_TYPES.has(bundle.failure_type)) return null;
 
-    const staleRequest = bundle.network_requests.find(
-      (r) => (r.status === 401 || r.status === 403) && AUTH_URL_REGEX.test(r.url),
-    );
+    const staleRequest = rejectedSessionRequest(bundle);
     if (!staleRequest) return null;
 
-    const path = truncateToPath(staleRequest.url);
+
     return {
       code: 'stale_session',
-      summary: `a saved session state was restored for this flow and the server returned ${staleRequest.status} on ${staleRequest.method} ${path} — the saved state may be stale or single-use.`,
-      evidence: { status: staleRequest.status, method: staleRequest.method, url: path },
+      summary: `a saved session state was restored for this flow and the server returned ${staleRequest.status} on ${staleRequest.method} ${staleRequest.url} — the saved state may be stale or single-use.`,
+      evidence: staleRequest,
       suggestion: 'Re-run the flow that saves it, or run with --fresh-state.',
     };
   },
