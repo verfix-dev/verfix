@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BarChart2, Plus } from 'lucide-react';
@@ -10,14 +11,10 @@ import ExecutionList from './ExecutionList';
 export default function WorkbenchSidebar() {
   const pathname = usePathname();
   const {
-    executions,
-    selected,
     showNewJob,
     setShowNewJob,
     setSelected,
     sidebarCollapsed,
-    fetchList,
-    selectExecution,
   } = useWorkspace();
 
   const handleNewVerificationClick = () => {
@@ -39,7 +36,7 @@ export default function WorkbenchSidebar() {
       {/* Brand Header */}
       <div className="sidebar-brand-header">
         <Link href="/" className="sidebar-brand-link" onClick={handleBrandClick}>
-          <img src="/logo.png" alt="Verfix" className="brand-mark" style={{ objectFit: 'contain' }} />
+          <Image src="/logo.png" width={28} height={28} unoptimized alt="Verfix" className="brand-mark" style={{ objectFit: 'contain' }} />
           <div className="brand-text-container">
             <div className="brand-name">Verfix</div>
             <div className="brand-subtitle">Verification runtime</div>

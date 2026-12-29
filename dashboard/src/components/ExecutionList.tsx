@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useRef, useEffect } from 'react';
+import { useCallback, useMemo, useState, useRef, useEffect } from 'react';
 import { Search, X, RefreshCw } from 'lucide-react';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { Execution } from '@/types';
@@ -46,6 +46,12 @@ export default function ExecutionList() {
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false);
+    setSearch('');
+    setFilter('all');
+  }, []);
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
@@ -53,22 +59,17 @@ export default function ExecutionList() {
         setSearchOpen(true);
       }
       if (e.key === 'Escape' && searchOpen) {
-        setSearchOpen(false);
-        setSearch('');
-        setFilter('all');
+        closeSearch();
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [searchOpen]);
+  }, [searchOpen, closeSearch]);
 
   useEffect(() => {
-    if (searchOpen) {
-      requestAnimationFrame(() => searchInputRef.current?.focus());
-    } else {
-      setSearch('');
-      setFilter('all');
-    }
+    if (!searchOpen) return;
+    const frame = requestAnimationFrame(() => searchInputRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
   }, [searchOpen]);
 
   const flakySet = useMemo(() => flakyExecutionIds || new Set(), [flakyExecutionIds]);
@@ -196,7 +197,7 @@ export default function ExecutionList() {
                   key={e.executionId}
                   execution={e}
                   isSelected={selected?.executionId === e.executionId}
-                  onSelect={() => { selectExecution(e); setSearchOpen(false); }}
+                  onSelect={() => { selectExecution(e); closeSearch(); }}
                   isFlaky={flakySet.has(e.executionId)}
                 />
               ))
@@ -204,7 +205,7 @@ export default function ExecutionList() {
           </div>
 
           <div className="sl-search-footer">
-            <button className="sl-search-close-btn" onClick={() => setSearchOpen(false)}>
+            <button className="sl-search-close-btn" onClick={closeSearch}>
               <X size={12} /> Close
             </button>
             <span className="sl-search-hint">ESC · ⌘K</span>

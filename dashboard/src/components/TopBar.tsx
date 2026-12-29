@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect } from 'react';
+import { useStoredPreference } from '@/lib/useStoredPreference';
 import { CheckCircle2, Monitor, Moon, Sun, PanelLeft } from 'lucide-react';
 import { useWorkspace } from '@/context/WorkspaceContext';
 
@@ -21,15 +22,12 @@ function resolveTheme(pref: ThemePref): 'dark' | 'light' {
 
 export default function TopBar() {
   const { executions, sidebarCollapsed, setSidebarCollapsed } = useWorkspace();
-  const [pref, setPref] = useState<ThemePref>('system');
+  const [saved, setPref] = useStoredPreference('verfix-theme', 'system');
+  const pref = saved === 'dark' || saved === 'light' ? saved : 'system';
 
   useEffect(() => {
-    const saved = (localStorage.getItem('verfix-theme') as ThemePref) || 'system';
-    setPref(saved);
-    document.documentElement.dataset.theme = resolveTheme(saved);
-  }, []);
-
-  useEffect(() => {
+    if (saved === null) return;
+    document.documentElement.dataset.theme = resolveTheme(pref);
     if (pref !== 'system') return;
     const mq = window.matchMedia('(prefers-color-scheme: light)');
     const handler = (e: MediaQueryListEvent) => {
@@ -37,13 +35,7 @@ export default function TopBar() {
     };
     mq.addEventListener('change', handler);
     return () => mq.removeEventListener('change', handler);
-  }, [pref]);
-
-  const setThemePref = useCallback((next: ThemePref) => {
-    setPref(next);
-    localStorage.setItem('verfix-theme', next);
-    document.documentElement.dataset.theme = resolveTheme(next);
-  }, []);
+  }, [pref, saved]);
 
   const activeCount = executions.filter(e => e.status === 'running' || e.status === 'queued').length;
   const completedExecs = executions.filter(e => e.status === 'completed' || e.status === 'failed');
@@ -87,7 +79,7 @@ export default function TopBar() {
               className="theme-switcher-btn"
               data-active={pref === value}
               aria-pressed={pref === value}
-              onClick={() => setThemePref(value)}
+              onClick={() => setPref(value)}
               title={label}
               aria-label={`${label} theme`}
             >

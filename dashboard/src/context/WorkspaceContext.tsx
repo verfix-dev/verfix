@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Execution, FlakyURL } from '@/types';
+import { useStoredPreference } from '@/lib/useStoredPreference';
 import { getApiBase } from '@/lib/api';
 
 const API = getApiBase();
@@ -35,26 +36,13 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [executions, setExecutions] = useState<Execution[]>([]);
   const [selected, setSelectedState] = useState<Execution | null>(null);
   const [showNewJob, setShowNewJob] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [savedCollapsed, saveCollapsed] = useStoredPreference('verfix-sidebar-collapsed', 'false');
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [flakyUrls, setFlakyUrls] = useState<FlakyURL[]>([]);
   const [flakyExecutionIds, setFlakyExecutionIds] = useState<Set<string>>(new Set());
 
   const pollingRef = useRef<Set<string>>(new Set());
   const intervalsRef = useRef<Map<string, ReturnType<typeof setInterval>>>(new Map());
-
-  // Load sidebar collapse preference
-  useEffect(() => {
-    const saved = localStorage.getItem('verfix-sidebar-collapsed');
-    if (saved === 'true') {
-      setSidebarCollapsed(true);
-    }
-  }, []);
-
-  const handleSetSidebarCollapsed = (collapsed: boolean) => {
-    setSidebarCollapsed(collapsed);
-    localStorage.setItem('verfix-sidebar-collapsed', collapsed ? 'true' : 'false');
-  };
 
   const setSelected = useCallback((e: Execution | null) => {
     setSelectedState(e);
@@ -139,8 +127,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   // Clean up polling intervals on unmount
   useEffect(() => {
+    const intervals = intervalsRef.current;
     return () => {
-      intervalsRef.current.forEach(clearInterval);
+      intervals.forEach(clearInterval);
     };
   }, []);
 
@@ -194,8 +183,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         setSelected,
         showNewJob,
         setShowNewJob,
-        sidebarCollapsed,
-        setSidebarCollapsed: handleSetSidebarCollapsed,
+        sidebarCollapsed: savedCollapsed === 'true',
+        setSidebarCollapsed: collapsed => saveCollapsed(String(collapsed)),
         loadingDetail,
         setLoadingDetail,
         flakyUrls,
