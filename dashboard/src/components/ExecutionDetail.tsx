@@ -1,4 +1,5 @@
 'use client';
+import NextImage from 'next/image';
 import { Execution, ExecutionEvent, AssertionResult } from '@/app/page';
 import { useState } from 'react';
 import { Activity, CheckCircle2, XCircle, Clock, Image, FileText, Network, Terminal, AlertTriangle, Download, Copy, Loader2, Sparkles, Play, Brain, Globe, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -169,13 +170,6 @@ function ReplayTab({ execution: e, apiBase }: { execution: Execution; apiBase: s
   const [activeIdx, setActiveIdx] = useState(0);
   const activeEvent: ExecutionEvent | undefined = events[activeIdx];
 
-  const counts = {
-    total: events.length,
-    captures: events.filter(ev => ev.screenshot).length,
-    retries: events.filter(ev => ev.type === 'retry').length,
-    failures: events.filter(ev => ev.type === 'assertion_failed').length,
-  };
-
   // Filter console/network logs to within 2s of the active event
   const activeTime = activeEvent ? new Date(activeEvent.timestamp).getTime() : 0;
   const nextEventTime = events[activeIdx + 1] ? new Date(events[activeIdx + 1].timestamp).getTime() : activeTime + 60000;
@@ -292,10 +286,12 @@ function ReplayTab({ execution: e, apiBase }: { execution: Execution; apiBase: s
           </div>
           <div style={{ flex: 1, overflow: 'hidden', position: 'relative', background: 'var(--bg-elevated)' }}>
             {screenshotUrl ? (
-              <img
+              <NextImage
+                unoptimized
+                fill
                 src={screenshotUrl}
                 alt="Step screenshot"
-                style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'top', display: 'block' }}
+                style={{ objectFit: 'contain', objectPosition: 'top', display: 'block' }}
                 onError={(ev) => { (ev.target as HTMLImageElement).style.display = 'none'; }}
               />
             ) : (
@@ -624,10 +620,13 @@ function AssertionCard({ a, apiBase }: { a: AssertionResult; apiBase: string }) 
             fontSize: 10, color: 'var(--text-muted)', marginBottom: 6,
             textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700,
           }}>Failure Screenshot</p>
-          <img
+          <NextImage
+            unoptimized
+            width={1280}
+            height={720}
             src={formatArtifactUrl(apiBase, a.screenshot_on_failure) || ''}
             alt="failure"
-            style={{ maxWidth: '100%', borderRadius: 6, border: '1px solid var(--border)', boxShadow: '0 2px 12px rgba(0,0,0,0.4)' }}
+            style={{ width: 'auto', height: 'auto', maxWidth: '100%', borderRadius: 6, border: '1px solid var(--border)', boxShadow: '0 2px 12px rgba(0,0,0,0.4)' }}
           />
         </div>
       )}
@@ -736,10 +735,13 @@ function ArtifactsTab({ execution: e, apiBase }: { execution: Execution; apiBase
               <Download size={11} /> Download
             </a>
           </div>
-          <img
+          <NextImage
+            unoptimized
+            width={1280}
+            height={720}
             src={screenshotUrl}
             alt="screenshot"
-            style={{ width: '100%', borderRadius: 8, border: '1px solid var(--border)', boxShadow: '0 4px 24px rgba(0,0,0,0.5)' }}
+            style={{ width: '100%', height: 'auto', borderRadius: 8, border: '1px solid var(--border)', boxShadow: '0 4px 24px rgba(0,0,0,0.5)' }}
             onError={ev => { (ev.target as HTMLImageElement).style.display = 'none'; }}
           />
         </div>
@@ -771,15 +773,6 @@ function Empty({ icon, text }: { icon: React.ReactNode; text: string }) {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '50px 20px', color: 'var(--text-muted)' }}>
       <span style={{ opacity: 0.35 }}>{icon}</span>
       <p style={{ fontSize: 13 }}>{text}</p>
-    </div>
-  );
-}
-
-function StatPill({ label, value, color }: { label: string; value: string | number; color: string }) {
-  return (
-    <div style={{ flex: 1, padding: '7px 10px', background: 'var(--bg-elevated)', borderRadius: 7, border: '1px solid var(--border)' }}>
-      <div style={{ fontSize: 9, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 3 }}>{label}</div>
-      <div style={{ fontSize: 13, fontWeight: 700, color }}>{value}</div>
     </div>
   );
 }

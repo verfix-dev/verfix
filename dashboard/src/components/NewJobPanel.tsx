@@ -263,7 +263,7 @@ export default function NewJobPanel({
                   <div className="assertions-list-container">
                     {assertions.length === 0 ? (
                       <div style={{ padding: '16px', textAlign: 'center', border: '1px dashed var(--border)', borderRadius: 8, color: 'var(--text-muted)', fontSize: 12 }}>
-                        No checks defined. Click "Add Custom" to create verification assertions.
+                        No checks defined. Click &quot;Add Custom&quot; to create verification assertions.
                       </div>
                     ) : (
                       assertions.map((a, i) => (
