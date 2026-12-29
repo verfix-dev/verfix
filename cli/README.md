@@ -97,6 +97,10 @@ requests, and console output — persisted under `.verfix/runs/` (newest 20 kept
 
 ## Commands
 
+### `verfix analyze report.json`
+
+Read a Playwright Test JSON file up to 32 MiB locally. Exit 0 means no blocking result was identified, 1 flags a problem and 2 indicates invalid input. Inspect the separate flaky list and keep the original Playwright exit code. Report metadata can be sensitive. The optional Claude Code skill is in `skills/verfix-analyze` inside the package.
+
 ### `verfix init`
 
 Interactive setup wizard. Configures the runtime, scaffolds flows, and generates `AGENTS.md`.

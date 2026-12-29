@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { analyzeReport } from './analyze';
 import { Command } from 'commander';
 import chalk from 'chalk';
 import ora from 'ora';
@@ -66,6 +67,19 @@ program
   .name('verfix')
   .description('AI Verification Runtime CLI — reliable browser verification for AI-generated software')
   .version(version);
+
+program
+  .command('analyze <report>')
+  .description('Diagnose a saved Playwright JSON report locally without running the suite')
+  .action((report: string) => {
+    try {
+      const result = analyzeReport(report);
+      emitJson(result);
+      if (!result.passed) process.exitCode = 1;
+    } catch {
+      emitJsonError({ error: 'invalid_playwright_report', message: 'Expected a Playwright 1.x JSON report up to 32 MiB with matching outcome counts.' });
+    }
+  });
 
 function refreshRuntimePortsFromContainerIfRunning(): void {
   const state = getContainerState();

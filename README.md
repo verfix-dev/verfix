@@ -86,6 +86,10 @@ You can — but an improvised check is the agent grading its own homework with a
 
 ---
 
+## Already using Playwright Test?
+
+With Verfix CLI 0.5.0, run `verfix analyze report.json` on an existing Playwright JSON report. It prints failed attempts, retry outcomes and suggested checks without starting a browser or calling a model. Keep the original test exit code in CI. See the [report guide](docs/4-guides/analyze-playwright.md).
+
 ## Quick Start
 
 **Requirements:** Node.js 20+ (that's it — no Docker)
