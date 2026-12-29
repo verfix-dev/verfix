@@ -31,3 +31,5 @@ Recent history uses Conventional Commit style, for example `feat(benchmark): ...
 ## Security & Configuration Tips
 
 Do not commit API keys, local `.verfix` run state, or generated credentials. Prefer environment variables for provider keys and local URLs. Read `SECURITY.md` before changing authentication, telemetry, networking, or runtime configuration.
+
+When coordinating parallel changes, use the [worktree and review checklist](docs/engineering/parallel-changes.md).
