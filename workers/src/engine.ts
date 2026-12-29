@@ -583,7 +583,11 @@ async function execute(
   }
 
   // ─── AI failure summarization ───────────────────────────────────────────────
-  if (!executionResult.passed && executionResult.status === 'completed') {
+  // A summary combines evidence across the entire job. Never send a strict
+  // flow's evidence to a provider, even when other flows opt into AI.
+  const allowSummary = (data.mode === 'assisted' || data.mode === 'exploratory')
+    && !data.flows?.some(flow => flow.mode === 'strict');
+  if (allowSummary && !executionResult.passed && executionResult.status === 'completed') {
     if (opts.awaitSummary) {
       // Inline (local mode): the process exits right after the run, so a
       // detached enrichment would be lost. Bounded so it can't stall the run.
