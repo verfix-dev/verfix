@@ -31,15 +31,16 @@ export async function executeFlow(page: Page, flow: Flow, job: JobPayload, track
     const stepValue = step.action === 'navigate'
       ? resolveNavigateUrl(rawValue, job.url)
       : rawValue;
-    const stepDesc = `${step.action} ${JSON.stringify(step.target || stepValue || '')}`;
+    const diagnosticValue = step.action === 'type' || step.action === 'select_option' ? '[redacted]' : stepValue;
+    const stepDesc = `${step.action} ${JSON.stringify(step.target || diagnosticValue)}`;
     try {
       await executeStep(page, { ...step, value: stepValue }, job.selectors || {}, flow.mode || job.mode || 'strict', job.timeout || 10000);
       if (tracker) {
         const eventType = step.action === 'navigate' ? 'navigation' : 'action';
         const event = tracker.pushEvent(
           eventType,
-          `${step.action} ${stepValue || ''}`.trim(),
-          { flow: flow.name, action: step.action, target: step.target, value: stepValue },
+          `${step.action} ${diagnosticValue}`.trim(),
+          { flow: flow.name, action: step.action, target: step.target, value: diagnosticValue },
           { category: 'info' },
         );
         await tracker.captureStateSync(page, event.id, 'step');
@@ -98,7 +99,7 @@ async function resolveLocator(
   if (step.target.text) {
     return (frame ?? page).getByText(step.target.text, { exact: false }).first();
   }
-  throw new Error(`Cannot resolve locator for step: ${JSON.stringify(step)}`);
+  throw new Error(`Cannot resolve locator for ${step.action} target: ${JSON.stringify(step.target)}`);
 }
 
 /**
@@ -197,11 +198,25 @@ async function executeStep(page: Page, step: FlowStep, knownSelectors: Record<st
       console.log(`    click → ${JSON.stringify(step.target)}`);
       break;
     }
-    case 'type': {
+    case 'type':
+    case 'select_option': {
       const locator = await resolveLocator(page, step, knownSelectors, mode, t);
       await waitForTarget(step, locator, t);
-      await locator.fill(step.value || '', { timeout: t });
-      console.log(`    type "${step.value}" → ${JSON.stringify(step.target)}`);
+      try {
+        if (step.action === 'type') {
+          await locator.fill(step.value || '', { timeout: t });
+        } else {
+          await locator.selectOption(step.value || '', { timeout: t });
+        }
+      } catch (err) {
+        // Playwright can include the input in both the call log and stack.
+        // Keep selector failures from waitForTarget intact above.
+        const reason = err instanceof Error && err.name === 'TimeoutError'
+          ? `timed out after ${t}ms`
+          : 'failed';
+        throw new Error(`${step.action} ${reason} on ${JSON.stringify(step.target)} (value redacted)`);
+      }
+      console.log(`    ${step.action} → ${JSON.stringify(step.target)}`);
       break;
     }
     case 'navigate': {
@@ -230,14 +245,6 @@ async function executeStep(page: Page, step: FlowStep, knownSelectors: Record<st
     case 'wait_for_network_idle': {
       await page.waitForLoadState('networkidle', { timeout: t });
       console.log('    wait_for_network_idle');
-      break;
-    }
-    case 'select_option': {
-      const locator = await resolveLocator(page, step, knownSelectors, mode, t);
-      await waitForTarget(step, locator, t);
-      // Playwright matches the string against the option's value or label.
-      await locator.selectOption(step.value || '', { timeout: t });
-      console.log(`    select_option "${step.value}" → ${JSON.stringify(step.target)}`);
       break;
     }
     case 'check':

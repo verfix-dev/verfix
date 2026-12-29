@@ -64,8 +64,7 @@ reaches `localhost` natively. In server mode, workers run inside the container
 See [`docs/4-guides/docker-networking.md`](docs/4-guides/docker-networking.md)
 for the full technical breakdown. **Read it before touching any of:**
 `cli/src/docker.ts`, `cli/src/index.ts` (resolveJobUrl),
-`scripts/server-start.sh`, `scripts/server-start-slim.sh`, `Dockerfile.server`,
-`Dockerfile.server-slim`.
+`scripts/server-start.sh` and `Dockerfile.server`.
 
 | Package | Language | Role |
 |---------|----------|------|
