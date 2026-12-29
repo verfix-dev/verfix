@@ -1,8 +1,31 @@
 # Verfix product vision
 
-**Make it effortless for developers and their AI agents to understand how people use a project and verify the journeys a change could affect.**
+**Make it effortless for developers and their AI agents to understand a project’s user journeys, verify the effects of a change and see what remains untested.**
 
 A developer should be able to hand a task to a new agent without explaining the application from scratch. The agent should know which user flows matter, what evidence already exists, and what still needs checking. A developer working alone should get the same answers.
+
+## Today, next and target
+
+| Stage | What a developer can expect |
+| --- | --- |
+| Today on main | Run configured Verfix flows locally and inspect failures. The [CLI 0.5.0 candidate](https://github.com/verfix-dev/verfix/pull/135) adds offline analysis of an existing Playwright JSON report. |
+| Next | Pilot the analyzer on three independent projects. Measure setup effort, correct diagnoses and repeat use before starting the graph experiment. |
+| Target | Understand which journeys a change could affect, verify relevant outcomes and show the gaps in one workflow. |
+
+## Why Verfix
+
+- **Source guard.** During a verification run, warn about or block project source changes under the configured policy so a reviewer can inspect unexpected edits.
+- **Stable failure types.** Agents can route failures and use the accompanying evidence and fix hints across runs.
+- **Deterministic local replay.** Developers can repeat strict checks on their own machines without an AI key or hosted runner.
+
+## The Journey Graph proposal
+
+The [first experiment](https://github.com/verfix-dev/verfix/issues/137) would connect one feature to its ordered actions, prerequisites, tests, assertions and recorded outcomes. Start from existing Playwright tests. Build a disposable local index and use it for two views.
+
+- **Developer view.** Select a feature on an offline map to see its paths, inspect an assertion in the source and find missing checks.
+- **Agent view.** Ask which test exercises draft recovery. Return the relevant steps, source locations, supporting evidence and unresolved branches.
+
+Each link records its origin and source revision. Distinguish declared expectations, observed events and inferred relationships. A passing test only supports the outcomes it actually checked. Mark stale links when a test or route changes. Leave undiscovered paths unknown.
 
 ## What this should feel like
 
@@ -12,13 +35,13 @@ Verfix finds the existing Playwright tests. It connects saving a draft to leavin
 
 > **Draft recovery failed.** The customer entered three items. Save returned 200. After reopening, the order contained two items.
 >
-> **Next check** — compare the save payload with the reopened order. The response code alone cannot explain where the item was lost.
+> **Next check** — compare item counts immediately before saving and after reopening. If the save boundary is unobserved, report that gap. A 200 response alone cannot locate the loss.
 >
 > **Still unverified** — submission after recovery and guest checkout. No guest fixture was available.
 
 After a fix, Verfix repeats the same check with fresh data and retains both results. The next agent can recover the journey from the project without replaying the entire investigation.
 
-This is the target experience. The [0.5.0 candidate](https://github.com/verfix-dev/verfix/pull/135) starts with read-only analysis of a saved Playwright JSON report. That report alone cannot establish the full journey, inspect a save payload or verify a fix.
+This example needs an instrumented test. With permission, keep only the assertion outcome, source revision, route template, status code and allowlisted aggregate counts. Exclude credentials, field values, request and response bodies and raw traces from the graph. If data policy prohibits counts, record only whether the assertion passed. The 0.5.0 report reader cannot reconstruct these observations or verify a fix.
 
 ## How Verfix earns project knowledge
 

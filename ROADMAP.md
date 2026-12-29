@@ -8,6 +8,10 @@
 
 ---
 
+## How to read the phases below
+
+[Issue #122](https://github.com/verfix-dev/verfix/issues/122) supersedes the phase order below. Keep those sections as implementation history. The immediate goal is to evaluate offline Playwright report analysis on three independent projects. Only after that pilot should we decide whether to prototype the [Journey Graph](https://github.com/verfix-dev/verfix/issues/137). The graph adds no release requirement to 0.5.0.
+
 ## Phase 1 — Ship and dogfood (now → ~2 weeks)
 
 *Why first: an unreleased tool has no users by definition, and a verification tool that doesn't verify its own project is not credible.*
