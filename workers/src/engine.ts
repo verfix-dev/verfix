@@ -521,7 +521,12 @@ async function execute(
         if (crashType === 'selector_not_found' || crashType === 'selector_not_visible') {
           const failedSelector = extractSelectorFromCrash(message);
           if (failedSelector) {
-            crashSelectorContext = await collectSelectorContext(page, failedSelector) ?? undefined;
+            // Only direct strict clicks. A main-page probe cannot establish
+            // which button was intended inside a frame or behind an alias.
+            const allowRepair = message.startsWith('selector_not_found: click target ') &&
+              !data.selectors?.[failedSelector] && !data.flows?.some(flow =>
+                (flow.mode || data.mode || 'strict') !== 'strict' || flow.steps.some(step => step.frame));
+            crashSelectorContext = await collectSelectorContext(page, failedSelector, allowRepair) ?? undefined;
           }
         }
         crashArtifacts = await collectArtifacts(

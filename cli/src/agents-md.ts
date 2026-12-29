@@ -854,6 +854,19 @@ high-confidence suggestion exists it is also named in \`fix_hint\`. Prefer
 fixing the flow's selector to one of these candidates over re-deriving it
 from the DOM snapshot; both fields are absent when nothing plausible matched.
 
+#### Review a button rename
+
+A missing strict click target or \`selector_visible\` assertion can carry
+\`failures[].repair_proposal\`. For example, \`role=button[name="Confirm"]\`
+might become \`role=button[name="Confirm & advance"]\`. The probe checks
+for one visible, enabled button extending the original label. Ambiguous
+labels, including duplicates hidden from view, disqualify the proposal.
+
+The original failure stands. Verfix has neither clicked the candidate nor
+replayed the journey. Check that the action still has the intended meaning
+and obtain human approval before changing the selector. Rerun in strict
+mode with unchanged business assertions on resettable data.
+
 #### Diagnosing a failure
 
 A reliable escalation ladder for any failure cause — climb only as far as you need:

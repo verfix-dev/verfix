@@ -39,7 +39,7 @@
     "test:engine": "ts-node test/engine/transport-free.test.ts",
     "test:state": "ts-node test/engine/state-lifecycle.test.ts",
     "test:analyzers": "ts-node test/assertions/analyzers.test.ts",
-    "test:selector-suggestions": "ts-node test/assertions/selector-suggestions.test.ts",
+    "test:selector-suggestions": "ts-node test/assertions/selector-suggestions.test.ts && ts-node test/assertions/button-repair.test.ts",
     "test:page-state": "ts-node test/artifacts/page-state.test.ts"
   },
   "dependencies": {

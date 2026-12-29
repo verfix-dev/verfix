@@ -267,11 +267,13 @@ export async function runAssertions(
       // around the expected location plus closest-matching candidate
       // selectors from the failure-time DOM. Additive details fields only.
       if ((failure_type === 'selector_not_found' || failure_type === 'selector_not_visible') && assertion.selector) {
-        const ctx = await collectSelectorContext(page, assertion.selector);
+        const allowRepair = mode === 'strict' && assertion.type === 'selector_visible' && failure_type === 'selector_not_found';
+        const ctx = await collectSelectorContext(page, assertion.selector, allowRepair);
         if (ctx) {
           result.details = {
             ...result.details,
             ...(ctx.suggestions.length > 0 ? { suggested_selectors: ctx.suggestions } : {}),
+            ...(ctx.repair_proposal && { repair_proposal: ctx.repair_proposal }),
             ...(ctx.dom_snippet ? { dom_snippet: ctx.dom_snippet } : {}),
           };
           fix_hint = appendTopSuggestion(fix_hint, ctx.suggestions);
