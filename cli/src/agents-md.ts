@@ -768,6 +768,12 @@ dialog that never shows doesn't cost the full default wait:
 \`\`\`
 - Use before asserting on data that loads via background requests (tables, charts). Prefer \`wait_for_selector\` on the concrete element when you know it — it's faster and more precise.
 
+**\`assert\`** — Check the page before continuing
+\`\`\`json
+{ "action": "assert", "assertion": { "type": "selector_visible", "selector": "#prompt" } }
+\`\`\`
+- Use any existing flow assertion. Failure stops the run and reports the zero-based \`step_index\`. Never mark this step optional.
+
 #### Targeting inside iframes
 
 Add \`"frame"\` (a CSS selector for the \`<iframe>\`) to any step whose target

@@ -326,8 +326,9 @@ verfix run --output json                   # all flows
 | `wait_for_selector` | `selector`, `timeout` | Wait for an element to appear |
 | `wait_for_url` | `value` | Wait until the URL contains a substring |
 | `wait_for_network_idle` | — | Wait for network activity to settle |
+| `assert` | `assertion` | Run a flow assertion before proceeding. A failure stops execution and includes the zero-based `step_index`. |
 
-Any step also takes `optional: true` (skip on failure instead of aborting — skips are reported in the JSON output) and `frame` (a CSS selector of an `<iframe>` to resolve the target inside). Flows take `clearState`, and `saveState`/`useState` for auth session reuse.
+Action steps other than `assert` also take `optional: true` (skip on failure instead of aborting — skips are reported in the JSON output) and `frame` (a CSS selector of an `<iframe>` to resolve the target inside). Flows take `clearState`, and `saveState`/`useState` for auth session reuse.
 
 ---
 

@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { Page, BrowserContext, Locator } from 'playwright';
-import { JobPayload, Flow, FlowStep } from '../assertions/types';
+import { AssertionDefinition, JobPayload, Flow, FlowStep } from '../assertions/types';
 import { EventTracker } from '../artifacts/event-tracker';
 import { resolveWithHealing } from '../ai/self-healing';
 
@@ -24,9 +24,26 @@ export async function executeFlows(page: Page, job: JobPayload, tracker?: EventT
   }
 }
 
-export async function executeFlow(page: Page, flow: Flow, job: JobPayload, tracker?: EventTracker): Promise<void> {
+export async function executeFlow(
+  page: Page, flow: Flow, job: JobPayload, tracker?: EventTracker,
+  check?: (assertion: AssertionDefinition, stepIndex: number) => Promise<boolean>,
+): Promise<boolean> {
   console.log(`  ▶ Running flow: "${flow.name}"`);
-  for (const step of flow.steps) {
+  for (const [index, step] of flow.steps.entries()) {
+    // Keep assertion failures out of the action crash / optional-step paths.
+    if (step.action === 'assert') {
+      if (!check || !step.assertion?.type || step.optional) {
+        throw new Error(`Flow "${flow.name}" step ${index}: assert requires a non-optional assertion and an assertion runner`);
+      }
+      const assertion = { ...step.assertion, timeout: step.assertion.timeout ?? step.timeout };
+      const needsValue = ['url_contains', 'title_contains', 'network_request_success'].includes(assertion.type)
+        || assertion.type === 'text_visible';
+      if (needsValue && (typeof assertion.value !== 'string' || !assertion.value.trim())) {
+        throw new Error(`Flow "${flow.name}" step ${index}: ${assertion.type} requires a non-empty value`);
+      }
+      if (!await check(assertion, index)) return false;
+      continue;
+    }
     const rawValue = step.value || step.url || (step.action === 'press' ? step.key : '') || '';
     const stepValue = step.action === 'navigate'
       ? resolveNavigateUrl(rawValue, job.url)
@@ -64,6 +81,7 @@ export async function executeFlow(page: Page, flow: Flow, job: JobPayload, track
       throw err;
     }
   }
+  return true;
 }
 
 async function resolveLocator(

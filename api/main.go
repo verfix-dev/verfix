@@ -21,6 +21,7 @@ var store Store
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type AssertionDef struct {
+	Count          *int     `json:"count,omitempty"`
 	Type           string   `json:"type"`
 	Selector       string   `json:"selector,omitempty"`
 	Value          string   `json:"value,omitempty"`
@@ -36,12 +37,13 @@ type FlowTarget struct {
 }
 
 type FlowStep struct {
-	Action   string     `json:"action"`
-	Target   FlowTarget `json:"target,omitempty"`
-	Value    string     `json:"value,omitempty"`
-	URL      string     `json:"url,omitempty"`
-	Timeout  int        `json:"timeout,omitempty"`
-	Optional bool       `json:"optional,omitempty"`
+	Assertion *AssertionDef `json:"assertion,omitempty"`
+	Action    string        `json:"action"`
+	Target    FlowTarget    `json:"target,omitempty"`
+	Value     string        `json:"value,omitempty"`
+	URL       string        `json:"url,omitempty"`
+	Timeout   int           `json:"timeout,omitempty"`
+	Optional  bool          `json:"optional,omitempty"`
 }
 
 type Flow struct {

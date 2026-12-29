@@ -30,6 +30,7 @@ export type VerifyFailure = {
   type: FailureType;
   /** Flow the failing assertion belongs to (absent for top-level/default assertions). */
   flow?: string;
+  step_index?: number;
   /** Assertion type that failed (e.g. 'text_visible'). */
   assertion?: string;
   selector?: string;
@@ -317,6 +318,8 @@ function normalizeFlows(flows: any[]): any[] {
     name: flow.name || flow.id || `flow_${idx + 1}`,
     steps: (flow.steps || []).map((step: any) => ({
       action: step.action,
+      assertion: step.assertion,
+      optional: step.optional,
       target: step.testId
         ? { testId: step.testId }
         : step.selector
@@ -355,6 +358,7 @@ function buildFailures(result: any): VerifyFailure[] {
     .map((a: any) => ({
       type: (a.failure_type || 'assertion_failed') as FailureType,
       flow: a.flow_name,
+      step_index: a.step_index,
       assertion: a.type,
       selector: a.details?.selector || a.details?.resolved_selector,
       source_url: a.details?.source_url,

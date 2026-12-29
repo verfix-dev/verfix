@@ -42,6 +42,7 @@ export function interpolateStep(step: any, fieldPrefix: string): any {
   if (!step) return step;
   return {
     ...step,
+    ...(step.assertion && { assertion: interpolateAssertion(step.assertion, `${fieldPrefix}.assertion`) }),
     value: typeof step.value === 'string' ? interpolateEnv(step.value, `${fieldPrefix}.value`) : step.value,
     url: typeof step.url === 'string' ? interpolateEnv(step.url, `${fieldPrefix}.url`) : step.url,
     // upload_file fixture paths may be machine-specific; inline file content is not interpolated.
@@ -52,8 +53,12 @@ export function interpolateStep(step: any, fieldPrefix: string): any {
 /** Interpolate each assertion's `value` field, given a field-path prefix for error messages. */
 export function interpolateAssertions(assertions: any[] | undefined, fieldPrefix: string): any[] | undefined {
   if (!assertions) return assertions;
-  return assertions.map((a, i) => ({
+  return assertions.map((a, i) => interpolateAssertion(a, `${fieldPrefix}[${i}]`));
+}
+
+function interpolateAssertion(a: any, field: string): any {
+  return {
     ...a,
-    value: typeof a.value === 'string' ? interpolateEnv(a.value, `${fieldPrefix}[${i}].value`) : a.value,
-  }));
+    value: typeof a.value === 'string' ? interpolateEnv(a.value, `${field}.value`) : a.value,
+  };
 }

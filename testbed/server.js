@@ -39,6 +39,8 @@ const HOME_HTML = `<!doctype html>
     <p data-testid="tos-status"></p>
     <p data-testid="hint-status"></p>
 
+    <div id="prompt">Review the list <button onclick="this.parentElement.remove()">Dismiss</button></div>
+
     <ul>
       <li class="todo-item">Write flows</li>
       <li class="todo-item">Run verify</li>
