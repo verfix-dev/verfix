@@ -153,7 +153,7 @@ verfix run --config path/to/verfix.config.json --flow signup
 
 | Flag | Description | Default |
 |------|-------------|---------|
-| `-f, --flow <id>` | Flow ID to run | — |
+| `-f, --flow <id>` | Flow ID or name, or a comma-separated list. Every entry must be nonempty and match a configured flow. | — |
 | `-u, --url <url>` (alias `--base-url`) | Override target URL | from config |
 | `-m, --mode <mode>` | `strict` · `assisted` · `exploratory` | from config |
 | `-o, --output <fmt>` | `json` · `pretty` | `json` |
@@ -233,6 +233,8 @@ verfix list
 ## Configuration
 
 ### `verfix.config.json`
+
+An explicit `--flow` with missing or blank entries (including a trailing comma) exits with code 2 before verification. Omit the flag to use the default checks.
 
 This file is a **flow library** — it holds many independent verification flows. Each flow tests a specific user journey and can be run individually with `--flow <id>`.
 
