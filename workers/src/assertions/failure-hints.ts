@@ -27,6 +27,9 @@ export function inferFailureType(
   if (isTimeoutError(errorText)) return 'timeout';
 
   switch (assertion.type) {
+    case 'selector_enabled':
+    case 'selector_disabled':
+      return result.details?.matches === 0 ? 'selector_not_found' : 'assertion_failed';
     case 'selector_visible':
       if (/not found|no node|no element/i.test(errorText)) return 'selector_not_found';
       if (/none is visible|not visible/i.test(errorText)) return 'selector_not_visible';
