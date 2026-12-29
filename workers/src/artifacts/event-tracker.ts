@@ -97,12 +97,21 @@ export class EventTracker {
       console.warn(`[EventTracker] DOM snapshot failed: ${e.message}`);
     }
 
-    page.evaluate(() => {
+    // Finish reading this page before the next step can change its contents.
+    await page.evaluate(() => {
       const interactive = document.querySelectorAll('a, button, input, select, textarea, [role="button"], [aria-label]');
+      // Avoid executing custom element constructors in the application.
+      const inert = document.implementation.createHTMLDocument('');
       const snippets: string[] = [];
       interactive.forEach((el, i) => {
         if (i > 50) return;
-        snippets.push(el.outerHTML.substring(0, 150) + '...');
+        // Include locator context without form values, option text or nested controls.
+        const summary = inert.createElement(el.localName);
+        for (const name of ['id', 'type', 'name', 'role', 'data-testid']) {
+          const attr = el.getAttribute(name);
+          if (attr !== null) summary.setAttribute(name, attr);
+        }
+        snippets.push(summary.outerHTML.substring(0, 150) + '...');
       });
       return snippets.join('\n');
     }).then(domSnippet => {
