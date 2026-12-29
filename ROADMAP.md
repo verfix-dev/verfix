@@ -1,6 +1,6 @@
 # Verfix Roadmap
 
-**Goal:** Be the trust layer between an AI coding agent's claim of "done" and your users — the same flow, authored once, is replayed deterministically at three moments: in the agent's edit→verify loop, at the PR gate, and against the deployed app. Typed failures close the agent's fix loop without a human; the PR comment and post-deploy result tell humans it worked without them clicking through the app. (Expanded, with the metric and the definition of "best in field," in [NORTH_STAR.md](./NORTH_STAR.md).)
+**Vision** — Make it effortless for developers and their AI agents to understand a project’s user journeys, verify the effects of a change and see what remains untested. See the [product vision](NORTH_STAR.md) and [prioritized checklist](https://github.com/verfix-dev/verfix/issues/122).
 
 ## Current release focus
 
@@ -11,6 +11,17 @@ Pilot on independent projects and measure repeat use and time to a correct diagn
 **Operating principle:** deterministic first, one config surface, frozen failure taxonomy. Capability grows by adding *steps and assertion detail inside the existing JSON schema* — never by adding a second config format, a plugin system, or a new mode.
 
 ---
+
+## Decide what to build next
+
+[Issue #122](https://github.com/verfix-dev/verfix/issues/122) supersedes the historical phases below. Keep one release priority. Continue security and compatibility maintenance throughout.
+
+1. **Validate the analyzer.** Pilot it on three independent projects. Compare time to a correct next step with an agent reading the same Playwright suite and report directly.
+2. **Review alternatives and maintenance cost.** [Review #138](https://github.com/verfix-dev/verfix/issues/138) compares repository wikis, code graphs, Playwright tools and model-based testing. Inventory component dependencies and usage before proposing deprecations.
+3. **Test one journey if an unmet need remains.** [Experiment #137](https://github.com/verfix-dev/verfix/issues/137) asks whether a local map helps a developer and a fresh agent identify the assertion that proves draft recovery and the path still unchecked. Include indexing time and stale evidence.
+4. **Choose whether to build, integrate or stop.** Record the decision and evidence in #122. Keep unrelated feature work on hold until then.
+
+Keep strict local replay, stable failure output and the source guard. Defer hosted infrastructure expansion, general-purpose code mapping, visual authoring, automatic edits and additional frameworks. Any removal of a shipped capability needs a compatibility and migration plan.
 
 ## Phase 1 — Ship and dogfood (now → ~2 weeks)
 
