@@ -242,12 +242,13 @@ async function test_form_values_stay_out_of_diagnostics() {
 
 async function test_exploration_keeps_typed_values_private() {
   await withDiagnostics(async (page, tracker, logs) => {
-    await page.setContent('<input type="password" id="field" oninput="alert(this.value);document.title=this.value"><div id="wrong">Wrong control</div>');
+    await page.setContent('<input type="password" id="field" oninput="alert(this.value);document.title=this.value"><div id="wrong">Wrong control</div><input id="short"><a data-testid="save">Save</a>');
     const first = 'private-marker-success';
     const second = 'private-marker-failure';
     const responses = [
-      { action: 'type', targetSelector: '#field', value: first, thought: `Enter ${first}` },
+      { action: 'type', targetSelector: '#field', value: first, thought: `Enter ${first} and then ${second}` },
       { action: 'type', targetSelector: '#wrong', value: second, thought: `Try ${second}` },
+      { action: 'type', targetSelector: '#short', value: 'a', thought: 'Check short input' },
       { action: 'fail', thought: `Entered ${first} but could not enter ${second}` },
     ];
     const prompts: string[] = [];
@@ -266,11 +267,12 @@ async function test_exploration_keeps_typed_values_private() {
       const result = await runExploration(page, `Check form using ${first}`, tracker);
       assert.strictEqual(result.passed, false);
       assert.strictEqual(await page.inputValue('#field'), first);
-      assert.strictEqual(prompts.length, 3);
+      assert.strictEqual(prompts.length, 4);
+      assert.ok(prompts[3].includes('<a data-testid="save">'));
       assert.match(prompts[1], /\[success\] type #field/);
       assert.match(prompts[2], /\[error\] type #wrong/);
       const events = tracker.getEvents();
-      assert.deepStrictEqual(events.map(event => event.type), ['action', 'retry', 'ai_reasoning']);
+      assert.deepStrictEqual(events.map(event => event.type), ['action', 'retry', 'action', 'ai_reasoning']);
       assertPrivate({ logs, events, result, laterPrompts: prompts.slice(1) });
     } finally {
       globalThis.fetch = originalFetch;

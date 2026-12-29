@@ -7,7 +7,6 @@ import * as crypto from 'crypto';
 
 interface ActionHistory {
   step: number;
-  thought: string;
   action: string;
   target?: string;
   value?: string;
@@ -39,7 +38,11 @@ export async function runExploration(
   // Later model responses can repeat earlier inputs in their explanations.
   const typedValues = new Set<string>();
   function redact(text: string): string {
-    for (const value of typedValues) text = text.split(value).join('[redacted]');
+    for (const value of typedValues) {
+      // A single keystroke can be part of nearly every word or locator.
+      if (text === value) return '[redacted]';
+      if (value.length >= 3) text = text.split(value).join('[redacted]');
+    }
     return text;
   }
 
@@ -70,13 +73,13 @@ export async function runExploration(
     log.push(`\n--- Step ${stepCount} ---`);
 
     try {
-      const { currentUrl, pageTitle, domSnippet, currentDomHash, stateChanged } = await capturePageState(page, previousDomHash, previousUrl);
+      const { currentUrl, pageTitle, domSnippet, currentDomHash, stateChanged } = await capturePageState(page, previousDomHash, previousUrl, redact);
 
       if (actionHistory.length > 0) {
         actionHistory[actionHistory.length - 1].dom_changed = stateChanged;
       }
 
-      const prompt = buildExplorationPrompt(redact(task), redact(pageTitle), redact(currentUrl), actionHistory, redact(domSnippet));
+      const prompt = buildExplorationPrompt(redact(task), redact(pageTitle), redact(currentUrl), actionHistory, domSnippet);
       const response = await chatCompletion([
         { role: 'system', content: 'You are an autonomous browser agent. Output only valid JSON.' },
         { role: 'user', content: prompt }
@@ -92,7 +95,6 @@ export async function runExploration(
         targetSelector: parsed.targetSelector && redact(parsed.targetSelector),
         value: parsed.action === 'type' ? '[redacted]' : parsed.value && redact(parsed.value),
       };
-      log.push(`Thought: ${diagnostic.thought}`);
       
       if (parsed.action === 'done' || parsed.action === 'fail') {
         return await handleCompletion(page, parsed, stepCount, log, start, dialogHandler, tracker);
@@ -105,7 +107,6 @@ export async function runExploration(
 
       actionHistory.push({
         step: stepCount,
-        thought: diagnostic.thought,
         action: parsed.action,
         target: diagnostic.targetSelector,
         value: diagnostic.value,
@@ -125,7 +126,6 @@ export async function runExploration(
       console.warn(`    ⚠ Exploratory step error: ${msg}`);
       actionHistory.push({
         step: stepCount,
-        thought: 'Exception caught',
         action: 'error',
         result: 'error',
         error_msg: msg,
@@ -137,8 +137,8 @@ export async function runExploration(
   return await handleMaxSteps(page, stepCount, log, start, dialogHandler, tracker);
 }
 
-async function capturePageState(page: Page, previousDomHash: string, previousUrl: string) {
-  const domSnippet = await getCompactDOM(page);
+async function capturePageState(page: Page, previousDomHash: string, previousUrl: string, redact: (text: string) => string) {
+  const domSnippet = await getCompactDOM(page, redact);
   const currentUrl = page.url();
   const pageTitle = await page.title();
   const currentDomHash = crypto.createHash('md5').update(domSnippet).digest('hex');
@@ -277,8 +277,8 @@ async function handleStepResult(
       const event = tracker.pushEvent(
         eventType, 
         msg, 
-        { step: stepCount, action: parsed.action, target: parsed.targetSelector, value: parsed.value, thought: parsed.thought }, 
-        { category: 'info', summary: parsed.thought }
+        { step: stepCount, action: parsed.action, target: parsed.targetSelector, value: parsed.value },
+        { category: 'info', summary: msg }
       );
       await tracker.captureStateSync(page, event.id, 'step');
     }
@@ -335,9 +335,9 @@ async function handleMaxSteps(
   return { passed: false, log, duration_ms: Date.now() - start, error: 'Max steps reached without success.' };
 }
 
-async function getCompactDOM(page: Page): Promise<string> {
-  return await page.evaluate(() => {
-    const elements: string[] = [];
+async function getCompactDOM(page: Page, redact: (text: string) => string): Promise<string> {
+  const controls = await page.evaluate(() => {
+    const elements: { tag: string; attrs: [string, string][]; text: string }[] = [];
     const interactiveSelectors = 'a, button, input, select, textarea, [role="button"], [data-testid], [aria-label], h1, h2, h3, p, li, td, th, span';
     
     const isVisible = (elem: Element) => {
@@ -353,18 +353,23 @@ async function getCompactDOM(page: Page): Promise<string> {
       if (elements.length > 80) return;
       
       const tag = el.tagName.toLowerCase();
-      const attrs: string[] = [];
+      const attrs: [string, string][] = [];
       for (const attr of ['id', 'data-testid', 'aria-label', 'role', 'type', 'name', 'placeholder', 'href']) {
         const val = el.getAttribute(attr);
-        if (val) attrs.push(`${attr}="${val}"`);
+        if (val) attrs.push([attr, val]);
       }
       let text = (el as HTMLElement).innerText || el.textContent || '';
       text = text.trim().replace(/\s+/g, ' ').slice(0, 100);
       
       if (attrs.length > 0 || text.length > 0) {
-        elements.push(`<${tag} ${attrs.join(' ')}>${text}</${tag}>`);
+        elements.push({ tag, attrs, text });
       }
     });
-    return elements.join('\n');
+    return elements;
   });
+  // Redact content before formatting so input never rewrites tag or attribute names.
+  return controls.map(({ tag, attrs, text }) => {
+    const fields = attrs.map(([name, value]) => `${name}="${redact(value)}"`).join(' ');
+    return `<${tag} ${fields}>${redact(text)}</${tag}>`;
+  }).join('\n');
 }
