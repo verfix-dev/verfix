@@ -4,12 +4,18 @@
 
 A developer should be able to hand a task to a new agent without explaining the application from scratch. The agent should know which user flows matter, what evidence already exists, and what still needs checking. A developer working alone should get the same answers.
 
+## Where Verfix could help
+
+When a developer asks “Can customers still submit an order after reopening a draft?”, locating the save handler is only the first step. Verfix should point to the test that reopens the draft, the specific outcome it checks and the evidence from the relevant revision. If the test ends before submission, the answer must say so.
+
+The [competitive and architecture review](https://github.com/verfix-dev/verfix/issues/138) will test whether existing tools already answer that question. Prefer integrating with a maintained source index over building one if it meets the project's privacy and reliability needs. A journey map earns its place only if it helps people reach a correct answer faster.
+
 ## Today, next and target
 
 | Stage | What a developer can expect |
 | --- | --- |
 | Today on main | Run configured Verfix flows locally and inspect failures. The [CLI 0.5.0 candidate](https://github.com/verfix-dev/verfix/pull/135) adds offline analysis of an existing Playwright JSON report. |
-| Next | Pilot the analyzer on three independent projects. Measure setup effort, correct diagnoses and repeat use before starting the graph experiment. |
+| Next | Pilot the analyzer on three independent projects. Measure setup effort, correct diagnoses and repeat use and compare alternatives before deciding whether to prototype a graph. |
 | Target | Understand which journeys a change could affect, verify relevant outcomes and show the gaps in one workflow. |
 
 ## Why Verfix
