@@ -84,6 +84,41 @@ else
   echo "✅ PASS: flows --config nonexistent exit code is 2"
 fi
 
+# Test 5b: a requested flow must never fall back to a generic page check.
+# Supply a working URL so a missing_url error cannot hide a selection bug.
+check_rejected_run() {
+  local label="$1" config="$2" selection="$3" expected="$4" dir output code
+  dir=$(mktemp -d) || { failed=1; return 1; }
+  if [ -n "$config" ]; then
+    printf '%s' "$config" > "$dir/verfix.config.json"
+  fi
+  output=$(cd "$dir" && VERFIX_TELEMETRY=off VERFIX_RUNNER=local $CLI_BIN run \
+    --url 'data:text/html,<title>Ready</title>' --flow "$selection" --output json 2>/dev/null)
+  code=$?
+  if [ "$code" -eq 2 ] && [ ! -d "$dir/.verfix/runs" ] &&
+     jq -es --arg expected "$expected" 'length == 1 and (.[0] |
+       (.error | test($expected)) and (.message | type == "string" and length > 0)
+       and .passed != true)' <<<"$output" >/dev/null; then
+    echo "✅ PASS: $label rejected before browser execution"
+  else
+    echo "❌ FAIL: $label expected a JSON selection/config error before execution, got exit $code"
+    failed=1
+  fi
+  rm -rf "$dir"
+}
+
+one_flow='{"flows":[{"id":"known","name":"Known","steps":[{"action":"navigate","url":"data:text/html,<title>Ready</title>"}],"assertions":[{"type":"page_loaded"}]}]}'
+check_rejected_run "absent config" '' checkout '^flow_not_found$'
+check_rejected_run "missing flows" '{}' checkout '^flow_not_found$'
+check_rejected_run "empty flow list" '{"flows":[]}' checkout '^flow_not_found$'
+check_rejected_run "empty selection" "$one_flow" '' 'flow'
+check_rejected_run "comma-only selection" "$one_flow" ' , , ' 'flow'
+check_rejected_run "partially unknown selection" "$one_flow" 'known,missing' '^flow_not_found$'
+check_rejected_run "blank item in selection" "$one_flow" 'known,' '^flow_not_found$'
+check_rejected_run "non-object config" 'null' checkout '^config_validation_failed$'
+check_rejected_run "invalid flow list" '{"flows":"checkout"}' checkout '^config_validation_failed$'
+check_rejected_run "malformed config" '{"flows":[' checkout 'config|json'
+
 # Test 6: abandoned AI failure-summary call must never leak onto stdout (#80).
 #
 # engine.ts races generateFailureSummary() against a bounded timeout so a slow

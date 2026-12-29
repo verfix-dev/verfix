@@ -1403,7 +1403,18 @@ program
     let didLoadConfig = false;
 
     if (fs.existsSync(configPath)) {
-      config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+      try {
+        config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+      } catch (err) {
+        // Parser errors can quote sensitive config values.
+        const message = err instanceof SyntaxError
+          ? `Invalid JSON in config file: ${configPath}`
+          : `Could not read config file: ${configPath}`;
+        if (isJsonMode(opts)) emitJsonError({ error: 'config_validation_failed', message });
+        console.error(chalk.red(message));
+        await finishTelemetryAndExit(2, 'config_validation_failed');
+        return;
+      }
       didLoadConfig = true;
       trackHasConfig = true;
     } else if (opts.config) {
@@ -1416,6 +1427,12 @@ program
 
     if (didLoadConfig) {
       try {
+        if (!config || typeof config !== 'object' || Array.isArray(config)) {
+          throw new Error('Expected a JSON object in the config file.');
+        }
+        if (config.flows !== undefined && !Array.isArray(config.flows)) {
+          throw new Error('Expected flows to be an array.');
+        }
         validateConfigSchema(config, configPath);
       } catch (e: any) {
         if (isJsonMode(opts)) {
@@ -2236,11 +2253,13 @@ function buildTimelineUrl(base: string, executionId: string): string {
 }
 
 function selectFlows(flows: any[] | undefined, idOrNames?: string): any[] {
-  if (!idOrNames || !flows || flows.length === 0) return [];
-  const ids = idOrNames.split(',').map(s => s.trim()).filter(Boolean);
+  // Only an omitted --flow may fall back to the default checks.
+  if (idOrNames === undefined) return [];
+  const ids = idOrNames.split(',').map(s => s.trim());
+  if (ids.some(id => !id)) throw new Error('Expected a flow id or name for each --flow selection.');
   const selected: any[] = [];
   for (const id of ids) {
-    const found = flows.find(f => f.id === id || f.name === id);
+    const found = flows?.find(f => f?.id === id || f?.name === id);
     if (!found) {
       throw new Error(`Flow not found: ${id}`);
     }
